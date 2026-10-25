@@ -617,8 +617,8 @@ function updateAuthUI() {
         `;
     } else {
         authActionsContainer.innerHTML = `
-            <button class="btn btn-secondary" style="padding:0.55rem 1rem; font-size:0.85rem;" onclick="openAuthModal()">
-                <i class="fa-solid fa-user-plus" style="color:var(--primary);"></i> ${isEn ? 'Sign In / Register' : 'Giriş / Kayıt Ol'}
+            <button class="btn btn-secondary auth-login-btn" style="padding:0.55rem 1rem; font-size:0.85rem;" onclick="openAuthModal()">
+                <i class="fa-solid fa-user-plus" style="color:var(--primary);"></i><span class="auth-login-text"> ${isEn ? 'Sign In / Register' : 'Giriş / Kayıt Ol'}</span>
             </button>
         `;
     }

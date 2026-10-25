@@ -15,6 +15,10 @@
     <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     
+    <!-- Favicon & Brand Icons -->
+    <link rel="icon" type="image/png" href="assets/icons/logo_emblem_square.png">
+    <link rel="apple-touch-icon" href="assets/icons/logo_emblem_square.png">
+    
     <!-- Custom Style CSS -->
     <link rel="stylesheet" href="css/style.css">
 </head>
@@ -28,13 +32,13 @@
                 <div class="logo-text">ROTA<span>MOTO</span></div>
             </a>
 
-            <nav>
+            <nav id="mainNav">
                 <ul class="nav-links">
-                    <li><a href="#bikeTypeSection" class="nav-link active" id="navMotorTypes" data-i18n="navMotorTypes"><i class="fa-solid fa-gauge-high"></i> Motor Türleri</a></li>
-                    <li><a href="#mapSection" class="nav-link" id="navMapLink" data-i18n="navMapLink"><i class="fa-solid fa-earth-americas"></i> Dünya Haritası</a></li>
-                    <li><a href="#routesSection" class="nav-link" id="navRoutesLink" data-i18n="navRoutesLink"><i class="fa-solid fa-compass"></i> Rotalar & Mola Mekanları</a></li>
-                    <li><a href="javascript:void(0)" onclick="openRouteBuilderModal()" class="nav-link" id="navBuilderLink" data-i18n="navBuilderLink"><i class="fa-solid fa-route"></i> Rota Çiz</a></li>
-                    <li><a href="#memberReviewsSection" class="nav-link" id="navReviewsLink" data-i18n="navRideScores"><i class="fa-solid fa-trophy"></i> Sürüş Puanları</a></li>
+                    <li><a href="#bikeTypeSection" class="nav-link active" id="navMotorTypes" data-i18n="navMotorTypes" onclick="closeMobileMenu()"><i class="fa-solid fa-gauge-high"></i> Motor Türleri</a></li>
+                    <li><a href="#mapSection" class="nav-link" id="navMapLink" data-i18n="navMapLink" onclick="closeMobileMenu()"><i class="fa-solid fa-earth-americas"></i> Dünya Haritası</a></li>
+                    <li><a href="#routesSection" class="nav-link" id="navRoutesLink" data-i18n="navRoutesLink" onclick="closeMobileMenu()"><i class="fa-solid fa-compass"></i> Rotalar &amp; Mola Mekanları</a></li>
+                    <li><a href="javascript:void(0)" onclick="openRouteBuilderModal(); closeMobileMenu();" class="nav-link" id="navBuilderLink" data-i18n="navBuilderLink"><i class="fa-solid fa-route"></i> Rota Çiz</a></li>
+                    <li><a href="javascript:void(0)" onclick="openLeaderboardModal(); closeMobileMenu();" class="nav-link" id="navReviewsLink" data-i18n="navRideScores"><i class="fa-solid fa-trophy"></i> Sürüş Puanları</a></li>
                 </ul>
             </nav>
 
@@ -108,44 +112,90 @@
                 <button onclick="openRouteBuilderModal()" class="btn btn-primary" id="createRouteHeaderBtn" data-i18n="createRouteBtn">
                     <i class="fa-solid fa-plus"></i> Rota Oluştur
                 </button>
+
+                <!-- Mobile Hamburger Button (inside actions, always last) -->
+                <button class="mobile-menu-btn" id="mobileMenuBtn" onclick="toggleMobileMenu()" aria-label="Menüyü Aç">
+                    <span class="hamburger-bar"></span>
+                    <span class="hamburger-bar"></span>
+                    <span class="hamburger-bar"></span>
+                </button>
             </div>
         </div>
     </header>
+
+    <!-- Mobile Navigation Drawer Overlay -->
+    <div class="mobile-nav-overlay" id="mobileNavOverlay" onclick="closeMobileMenu()"></div>
+    <div class="mobile-nav-drawer" id="mobileNavDrawer">
+        <div class="mobile-nav-header">
+            <a href="#" class="logo" onclick="closeMobileMenu()">
+                <div class="logo-icon"><i class="fa-solid fa-motorcycle"></i></div>
+                <div class="logo-text">ROTA<span>MOTO</span></div>
+            </a>
+            <button class="mobile-nav-close" onclick="closeMobileMenu()" aria-label="Kapat">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <nav class="mobile-nav-body">
+            <a href="#bikeTypeSection" class="mobile-nav-link" onclick="closeMobileMenu()"><i class="fa-solid fa-gauge-high"></i> Motor Türleri</a>
+            <a href="#mapSection" class="mobile-nav-link" onclick="closeMobileMenu()"><i class="fa-solid fa-earth-americas"></i> Dünya Haritası</a>
+            <a href="#routesSection" class="mobile-nav-link" onclick="closeMobileMenu()"><i class="fa-solid fa-compass"></i> Rotalar & Mola Mekanları</a>
+            <a href="javascript:void(0)" class="mobile-nav-link" onclick="openRouteBuilderModal(); closeMobileMenu();"><i class="fa-solid fa-route"></i> Rota Çiz</a>
+            <a href="javascript:void(0)" class="mobile-nav-link" onclick="openLeaderboardModal(); closeMobileMenu();"><i class="fa-solid fa-trophy"></i> Sürüş Puanları</a>
+        </nav>
+        <div class="mobile-nav-footer">
+            <button onclick="openRouteBuilderModal(); closeMobileMenu();" class="btn btn-primary" style="width: 100%; justify-content: center;">
+                <i class="fa-solid fa-plus"></i> Rota Oluştur
+            </button>
+        </div>
+    </div>
 
     <!-- Hero Section -->
     <section class="hero" id="heroSection">
         <div class="hero-content">
             <div class="hero-badge" data-i18n="heroBadge">
-                <i class="fa-solid fa-fire"></i> Motovlog & Instagram Favorisi Rotalar
+                Motovlog & Instagram Favorisi Rotalar
             </div>
             <h1 class="hero-title">
-                <span data-i18n="heroTitleText">Sürüş Tarzına Özel</span> <span data-i18n="heroTitleSpan">Rotalar & Mola Durakları.</span>
+                <span data-i18n="heroTitleText">Sürüş Tarzına Özel Rotalar</span><br>
+                <span data-i18n="heroTitleSpan">& Mola Durakları.</span>
             </h1>
             <p class="hero-desc" data-i18n="heroDesc">
                 <strong>Naked & Streetfighter</strong> motorcular için çevik Mudanya & Şile virajları, <strong>Cross / Enduro</strong> için dağ patikaları, <strong>Racing</strong> için pist tadında sıcak asfalt! Rota üzerindeki <strong>motorcu kahveleri ve pitstop mola yerleri</strong> ile sürüşün keyfini çıkarın.
             </p>
-            <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
-                <a href="#bikeTypeSection" class="btn btn-primary" data-i18n="heroBtnSelectBike">
-                    <i class="fa-solid fa-motorcycle"></i> Motor Türünü Seç
+            <div class="hero-btns">
+                <a href="#bikeTypeSection" class="btn-hero-primary" data-i18n="heroBtnSelectBike">
+                    Motor Türünü Seç
                 </a>
-                <a href="#mapSection" class="btn btn-secondary" data-i18n="heroBtnMap">
-                    <i class="fa-solid fa-mug-hot"></i> Mola Mekanları Haritası
+                <a href="#mapSection" class="btn-hero-secondary" data-i18n="heroBtnMap">
+                    Mola Mekanları Haritası
                 </a>
             </div>
         </div>
 
-        <div class="hero-media">
-            <img src="assets/naked_bike.jpg" alt="Naked Motor Rotası Görseli" class="hero-img" />
-            <div class="hero-media-overlay">
-                <div class="hero-media-card">
-                    <div>
-                        <h4 style="font-family: var(--font-heading); color: #fff; font-size: 1.1rem; margin-bottom: 2px;" data-i18n="featuredRouteTitle">Mudanya - Tirilye Virajları</h4>
-                        <p style="font-size: 0.82rem; color: var(--text-muted);" data-i18n="featuredRouteDesc">🛵 Naked Motor Özel Rotası • ☕ Tirilye Motorcu Kahvesi Mola Duraklı</p>
+        <div class="hero-media-wrapper" id="heroSliderWrapper">
+            <div class="hero-slider" id="heroSlider">
+                <!-- Initial static slide for immediate rendering -->
+                <div class="hero-slide active" data-index="0">
+                    <img src="assets/naked_bike.jpg" alt="Mudanya - Tirilye Virajları" class="hero-slide-img" />
+                    <div class="hero-slide-overlay">
+                        <div class="hero-slide-info">
+                            <h4 class="hero-slide-title">Mudanya - Tirilye Virajları</h4>
+                            <p class="hero-slide-desc">🛵 Naked Motor Özel Rotası • ☕ Tirilye Motorcu Kahvesi Mola Duraklı</p>
+                        </div>
+                        <button class="hero-slide-btn" onclick="openRouteModal('mudanya-tirilye-naked')">
+                            İncele
+                        </button>
                     </div>
-                    <button class="btn btn-outline" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;" onclick="openRouteModal('mudanya-tirilye-naked')" data-i18n="featuredRouteBtn">
-                        İncele
-                    </button>
                 </div>
+            </div>
+            <div class="hero-slider-nav">
+                <button class="hero-slider-arrow prev" id="heroSliderPrevBtn" onclick="prevHeroSlide()" aria-label="Önceki Rota">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </button>
+                <div class="hero-slider-dots" id="heroSliderDots"></div>
+                <button class="hero-slider-arrow next" id="heroSliderNextBtn" onclick="nextHeroSlide()" aria-label="Sonraki Rota">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </button>
             </div>
         </div>
     </section>
@@ -159,7 +209,7 @@
 
         <div class="bike-type-grid">
             <button class="bike-tab-btn active" data-category="all" onclick="setBikeCategoryFilter('all')">
-                <i class="fa-solid fa-globe bike-tab-icon"></i>
+                <i class="fa-solid fa-globe bike-tab-icon" style="color: #ff6b00;"></i>
                 <div class="bike-tab-title" data-i18n="tabAllTitle">Tüm Rotalar</div>
                 <div class="bike-tab-desc" data-i18n="tabAllDesc">Tüm küresel & yerel rotalar</div>
             </button>
@@ -246,39 +296,6 @@
             <!-- Dynamic Route Cards injected by app.js -->
         </div>
 
-        <!-- Member Reviews Section by Bike Type -->
-        <section id="memberReviewsSection" style="margin-top: 4rem;">
-            <div class="section-header">
-                <div>
-                    <h2 class="section-title"><i class="fa-solid fa-trophy" style="color: var(--accent-gold);"></i> Üye Sürücü Sürüş Sıralaması</h2>
-                    <p style="color: var(--text-muted); font-size: 0.9rem;">Motor türüne göre rota sürüş süreleri & XP puan sıralaması</p>
-                </div>
-            </div>
-
-            <!-- Bike Type Tabs for Reviews -->
-            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.8rem;">
-                <button class="review-category-tab active" data-cat="all" onclick="filterMemberReviews('all', this)" style="padding: 0.5rem 1.1rem; border-radius: 2rem; border: 1.5px solid var(--primary); background: var(--primary); color: #fff; font-weight: 700; font-size: 0.85rem; cursor: pointer; transition: all 0.2s;">
-                    <i class="fa-solid fa-globe"></i> Tüm Sıralamalar
-                </button>
-                <button class="review-category-tab" data-cat="touring-chopper" onclick="filterMemberReviews('touring-chopper', this)" style="padding: 0.5rem 1.1rem; border-radius: 2rem; border: 1.5px solid rgba(255,107,0,0.4); background: transparent; color: var(--text-muted); font-weight: 600; font-size: 0.85rem; cursor: pointer; transition: all 0.2s;">
-                    🛵 Naked / Streetfighter
-                </button>
-                <button class="review-category-tab" data-cat="racing" onclick="filterMemberReviews('racing', this)" style="padding: 0.5rem 1.1rem; border-radius: 2rem; border: 1.5px solid rgba(213,0,0,0.35); background: transparent; color: var(--text-muted); font-weight: 600; font-size: 0.85rem; cursor: pointer; transition: all 0.2s;">
-                    🏎️ Racing / Supersport
-                </button>
-                <button class="review-category-tab" data-cat="cross-enduro" onclick="filterMemberReviews('cross-enduro', this)" style="padding: 0.5rem 1.1rem; border-radius: 2rem; border: 1.5px solid rgba(46,125,50,0.4); background: transparent; color: var(--text-muted); font-weight: 600; font-size: 0.85rem; cursor: pointer; transition: all 0.2s;">
-                    🏔️ Cross / Enduro
-                </button>
-                <button class="review-category-tab" data-cat="adventure" onclick="filterMemberReviews('adventure', this)" style="padding: 0.5rem 1.1rem; border-radius: 2rem; border: 1.5px solid rgba(2,136,209,0.35); background: transparent; color: var(--text-muted); font-weight: 600; font-size: 0.85rem; cursor: pointer; transition: all 0.2s;">
-                    🧳 Adventure / Touring
-                </button>
-            </div>
-
-            <div id="memberReviewsGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.2rem;">
-                <!-- Dynamically rendered by app.js -->
-            </div>
-        </section>
-
         <!-- Clean Call-To-Action Banner for Route Builder (Main page stays neat & uncluttered) -->
         <div class="builder-cta-banner">
             <div class="builder-cta-content">
@@ -322,22 +339,22 @@
             <div class="footer-col">
                 <h4 data-i18n="footerQuickLinks"><i class="fa-solid fa-compass" style="color: var(--primary);"></i> Hızlı Bağlantılar</h4>
                 <ul class="footer-links">
-                    <li><a href="#bikeTypeSection"><i class="fa-solid fa-angle-right" style="font-size: 0.75rem; color: var(--primary);"></i> Motor Türleri</a></li>
-                    <li><a href="#mapSection"><i class="fa-solid fa-angle-right" style="font-size: 0.75rem; color: var(--primary);"></i> Dünya Haritası</a></li>
-                    <li><a href="#routesSection"><i class="fa-solid fa-angle-right" style="font-size: 0.75rem; color: var(--primary);"></i> Rotalar & Mekanlar</a></li>
-                    <li><a href="javascript:void(0)" onclick="openRouteBuilderModal()"><i class="fa-solid fa-angle-right" style="font-size: 0.75rem; color: var(--primary);"></i> Kendi Rotanı Çiz</a></li>
-                    <li><a href="#memberReviewsSection"><i class="fa-solid fa-angle-right" style="font-size: 0.75rem; color: var(--primary);"></i> Sürüş Puanları</a></li>
+                    <li><a href="#bikeTypeSection" data-i18n="footerLinkMotorTypes"><i class="fa-solid fa-angle-right" style="font-size: 0.75rem; color: var(--primary);"></i> Motor Türleri</a></li>
+                    <li><a href="#mapSection" data-i18n="footerLinkWorldMap"><i class="fa-solid fa-angle-right" style="font-size: 0.75rem; color: var(--primary);"></i> Dünya Haritası</a></li>
+                    <li><a href="#routesSection" data-i18n="footerLinkRoutes"><i class="fa-solid fa-angle-right" style="font-size: 0.75rem; color: var(--primary);"></i> Rotalar & Mekanlar</a></li>
+                    <li><a href="javascript:void(0)" onclick="openRouteBuilderModal()" data-i18n="footerLinkRouteBuilder"><i class="fa-solid fa-angle-right" style="font-size: 0.75rem; color: var(--primary);"></i> Kendi Rotanı Çiz</a></li>
+                    <li><a href="javascript:void(0)" onclick="openLeaderboardModal()" data-i18n="footerLinkRideScores"><i class="fa-solid fa-angle-right" style="font-size: 0.75rem; color: var(--primary);"></i> Sürüş Puanları</a></li>
                 </ul>
             </div>
 
             <!-- Motorcycle Categories -->
             <div class="footer-col">
-                <h4><i class="fa-solid fa-gauge-high" style="color: var(--primary);"></i> Motosiklet Türleri</h4>
+                <h4 data-i18n="footerCategoriesTitle"><i class="fa-solid fa-gauge-high" style="color: var(--primary);"></i> Motosiklet Türleri</h4>
                 <ul class="footer-links">
-                    <li><a href="javascript:void(0)" onclick="setBikeCategoryFilter('touring-chopper')"><i class="fa-solid fa-motorcycle" style="font-size: 0.8rem; color: var(--accent-orange);"></i> Naked / Streetfighter</a></li>
-                    <li><a href="javascript:void(0)" onclick="setBikeCategoryFilter('racing')"><i class="fa-solid fa-flag-checkered" style="font-size: 0.8rem; color: #ff3344;"></i> Racing / Supersport</a></li>
-                    <li><a href="javascript:void(0)" onclick="setBikeCategoryFilter('cross-enduro')"><i class="fa-solid fa-mountain" style="font-size: 0.8rem; color: #10b981;"></i> Cross / Enduro</a></li>
-                    <li><a href="javascript:void(0)" onclick="setBikeCategoryFilter('adventure')"><i class="fa-solid fa-earth-americas" style="font-size: 0.8rem; color: #0288d1;"></i> Adventure / Touring</a></li>
+                    <li><a href="javascript:void(0)" onclick="setBikeCategoryFilter('touring-chopper')" data-i18n="footerCatNaked"><i class="fa-solid fa-motorcycle" style="font-size: 0.8rem; color: var(--accent-orange);"></i> Naked / Streetfighter</a></li>
+                    <li><a href="javascript:void(0)" onclick="setBikeCategoryFilter('racing')" data-i18n="footerCatRacing"><i class="fa-solid fa-flag-checkered" style="font-size: 0.8rem; color: #ff3344;"></i> Racing / Supersport</a></li>
+                    <li><a href="javascript:void(0)" onclick="setBikeCategoryFilter('cross-enduro')" data-i18n="footerCatCross"><i class="fa-solid fa-mountain" style="font-size: 0.8rem; color: #10b981;"></i> Cross / Enduro</a></li>
+                    <li><a href="javascript:void(0)" onclick="setBikeCategoryFilter('adventure')" data-i18n="footerCatAdventure"><i class="fa-solid fa-earth-americas" style="font-size: 0.8rem; color: #0288d1;"></i> Adventure / Touring</a></li>
                 </ul>
             </div>
 
@@ -351,7 +368,7 @@
                 </div>
                 <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: var(--text-dim);">
                     <i class="fa-solid fa-heart" style="color: #ff3344;"></i>
-                    <span>Tüm iki teker tutkunları için sevgiyle geliştirildi.</span>
+                    <span data-i18n="footerMadeWithLove">Tüm iki teker tutkunları için sevgiyle geliştirildi.</span>
                 </div>
             </div>
         </div>
@@ -485,6 +502,57 @@
                     </div>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <!-- Standalone Leaderboard / Sürüş Puanları Modal Backdrop -->
+    <div class="modal-backdrop" id="leaderboardModalBackdrop">
+        <div class="modal-container leaderboard-modal-container" id="leaderboardModalContainer">
+            <div class="builder-modal-header">
+                <div style="display: flex; align-items: center; gap: 0.8rem;">
+                    <div class="logo-icon" style="width: 38px; height: 38px; font-size: 1.15rem; flex-shrink: 0; background: linear-gradient(135deg, #ffb700, #ff6b00); color: #fff;">
+                        <i class="fa-solid fa-trophy"></i>
+                    </div>
+                    <div>
+                        <h3 style="font-family: var(--font-heading); font-size: 1.25rem; font-weight: 800; color: var(--text-main); margin-bottom: 2px;" data-i18n="reviewsHeaderTitle">
+                            Üye Sürücü Sürüş Sıralaması
+                        </h3>
+                        <p style="font-size: 0.82rem; color: var(--text-muted);" data-i18n="reviewsHeaderDesc">
+                            Motor türüne göre rota sürüş süreleri & XP puan sıralaması
+                        </p>
+                    </div>
+                </div>
+                <button class="modal-close-btn" onclick="closeLeaderboardModal()" title="Kapat">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="leaderboard-modal-body">
+                <!-- Bike Type Tabs for Reviews -->
+                <div style="display: flex; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 1.5rem;">
+                    <button class="review-category-tab active" data-cat="all" onclick="filterMemberReviews('all', this)" data-i18n="reviewsTabAll" style="padding: 0.55rem 1.2rem; border-radius: 2rem; border: 1.5px solid var(--primary); background: var(--primary); color: #fff; font-weight: 700; font-size: 0.88rem; cursor: pointer; transition: all 0.2s;">
+                        <i class="fa-solid fa-globe"></i> Tüm Sıralamalar
+                    </button>
+                    <button class="review-category-tab" data-cat="touring-chopper" onclick="filterMemberReviews('touring-chopper', this)" style="padding: 0.55rem 1.2rem; border-radius: 2rem; border: 1.5px solid rgba(255,107,0,0.4); background: transparent; color: var(--text-muted); font-weight: 600; font-size: 0.88rem; cursor: pointer; transition: all 0.2s;">
+                        <i class="fa-solid fa-motorcycle" style="color: var(--accent-orange); margin-right: 4px;"></i> Naked / Streetfighter
+                    </button>
+                    <button class="review-category-tab" data-cat="racing" onclick="filterMemberReviews('racing', this)" style="padding: 0.55rem 1.2rem; border-radius: 2rem; border: 1.5px solid rgba(213,0,0,0.35); background: transparent; color: var(--text-muted); font-weight: 600; font-size: 0.88rem; cursor: pointer; transition: all 0.2s;">
+                        <i class="fa-solid fa-flag-checkered" style="color: #ff3344; margin-right: 4px;"></i> Racing / Supersport
+                    </button>
+                    <button class="review-category-tab" data-cat="cross-enduro" onclick="filterMemberReviews('cross-enduro', this)" style="padding: 0.55rem 1.2rem; border-radius: 2rem; border: 1.5px solid rgba(46,125,50,0.4); background: transparent; color: var(--text-muted); font-weight: 600; font-size: 0.88rem; cursor: pointer; transition: all 0.2s;">
+                        <i class="fa-solid fa-mountain" style="color: #10b981; margin-right: 4px;"></i> Cross / Enduro
+                    </button>
+                    <button class="review-category-tab" data-cat="adventure" onclick="filterMemberReviews('adventure', this)" style="padding: 0.55rem 1.2rem; border-radius: 2rem; border: 1.5px solid rgba(2,136,209,0.35); background: transparent; color: var(--text-muted); font-weight: 600; font-size: 0.88rem; cursor: pointer; transition: all 0.2s;">
+                        <i class="fa-solid fa-earth-americas" style="color: #0288d1; margin-right: 4px;"></i> Adventure / Touring
+                    </button>
+                </div>
+
+                <div id="memberReviewsGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.2rem;">
+                    <!-- Dynamically rendered by member-reviews.js -->
+                </div>
+            </div>
+        </div>
+    </div>
     <!-- Auth Modal Backdrop (Giriş Yap / Kayıt Ol) -->
     <div class="modal-backdrop" id="authModalBackdrop">
         <div class="modal-container" style="max-width: 440px; padding: 1.8rem;">

@@ -7,6 +7,7 @@ let currentTheme = localStorage.getItem("rotamoto_theme") || "dark";
 document.addEventListener("DOMContentLoaded", () => {
     applyTheme(currentTheme);
     updateLanguageUI();
+    initHeroSlider();
     initMainMap();
     initRouteBuilderMap();
     refreshAppRoutes();
@@ -43,6 +44,34 @@ function applyTheme(theme) {
         btn.setAttribute("title", isDark ? "Açık Temaya Geç" : "Koyu Temaya Geç");
         btn.setAttribute("aria-label", isDark ? "Açık Temaya Geç" : "Koyu Temaya Geç");
     }
+}
+
+/* ---- Mobile Navigation Drawer ---- */
+function toggleMobileMenu() {
+    const drawer = document.getElementById("mobileNavDrawer");
+    const overlay = document.getElementById("mobileNavOverlay");
+    const btn = document.getElementById("mobileMenuBtn");
+    const isOpen = drawer.classList.contains("open");
+    if (isOpen) {
+        closeMobileMenu();
+    } else {
+        drawer.classList.add("open");
+        overlay.classList.add("open");
+        btn.classList.add("open");
+        document.body.style.overflow = "hidden";
+    }
+}
+
+function closeMobileMenu() {
+    const drawer = document.getElementById("mobileNavDrawer");
+    const overlay = document.getElementById("mobileNavOverlay");
+    const btn = document.getElementById("mobileMenuBtn");
+    if (drawer) drawer.classList.remove("open");
+    if (overlay) overlay.classList.remove("open");
+    if (btn) btn.classList.remove("open");
+    // Only restore scroll if no other modal is open
+    const anyModalOpen = document.querySelector(".modal-backdrop.active");
+    if (!anyModalOpen) document.body.style.overflow = "";
 }
 
 function refreshAppRoutes() {
@@ -244,10 +273,15 @@ function setupEventListeners() {
         if (e.target.id === "routeReviewModalBackdrop") closeRouteReviewModal();
     });
 
+    document.getElementById("leaderboardModalBackdrop")?.addEventListener("click", (e) => {
+        if (e.target.id === "leaderboardModalBackdrop") closeLeaderboardModal();
+    });
+
     document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
             closeRouteModal();
             closeRouteBuilderModal();
+            closeLeaderboardModal();
             closeAuthModal();
             closeLogRideModal();
             closeProfileModal();
@@ -395,6 +429,24 @@ function openRouteBuilderModal() {
 
 function closeRouteBuilderModal() {
     const modal = document.getElementById("builderModalBackdrop");
+    if (modal) {
+        modal.classList.remove("active");
+    }
+    document.body.style.overflow = "";
+}
+
+function openLeaderboardModal() {
+    const modal = document.getElementById("leaderboardModalBackdrop");
+    if (!modal) return;
+    modal.classList.add("active");
+    document.body.style.overflow = "hidden";
+    if (typeof renderMemberReviews === "function") {
+        renderMemberReviews("all");
+    }
+}
+
+function closeLeaderboardModal() {
+    const modal = document.getElementById("leaderboardModalBackdrop");
     if (modal) {
         modal.classList.remove("active");
     }
@@ -987,4 +1039,131 @@ function renderElevationSVG(profile) {
     }).join('')}
         </svg>
     `;
+}
+
+/* ========================================================
+   HERO FEATURED ROUTES CAROUSEL SLIDER (4-Second Auto-Slide)
+   ======================================================== */
+const HERO_FEATURED_SLIDES = [
+    {
+        id: "mudanya-tirilye-naked",
+        title: "Mudanya - Tirilye Virajları",
+        desc: "🛵 Naked Motor Özel Rotası • ☕ Tirilye Motorcu Kahvesi Mola Duraklı",
+        image: "assets/naked_bike.jpg"
+    },
+    {
+        id: "ucmakdere-virajlari",
+        title: "Tekirdağ Uçmakdere Viraj Rotası",
+        desc: "🏎️ Racing / Supersport Özel • ☕ Uçmakdere Paraşütü Mola Yeri",
+        image: "assets/ucmakdere.jpg"
+    },
+    {
+        id: "sile-agva-naked",
+        title: "İstanbul Şile - Ağva Kıyı Virajları",
+        desc: "🛵 Naked & Motovlog Rotası • ☕ Kabaköz Motorcuların Gözlemecisi",
+        image: "assets/biker_pitstop.jpg"
+    },
+    {
+        id: "stelvio-pass-italy",
+        title: "Stelvio Pass (Passo dello Stelvio) - İtalya",
+        desc: "🏎️ 48 Saç Tokası Viraj • ☕ 2757m Stelvio Zirve Biker Hut",
+        image: "assets/mountain_pass.jpg"
+    },
+    {
+        id: "kazdaglari-offroad-zirve",
+        title: "Kazdağları Sarıkız Zirve Patikası",
+        desc: "🏔️ Cross / Enduro Off-Road • ⛺ Hanlar Dağ Mola Kampı",
+        image: "assets/cross_bike.jpg"
+    },
+    {
+        id: "toroslar-adventure-rotasi",
+        title: "Toros Dağları & Köprülü Kanyon Rotası",
+        desc: "🧳 Adventure & Touring • 🐟 Köprülü Kanyon Biker Camp",
+        image: "assets/adventure_bike.jpg"
+    }
+];
+
+let heroCurrentIndex = 0;
+let heroSlideTimer = null;
+const HERO_SLIDE_INTERVAL = 4000; // 4 saniye otomatik geçiş süresi
+
+function initHeroSlider() {
+    const sliderContainer = document.getElementById("heroSlider");
+    const dotsContainer = document.getElementById("heroSliderDots");
+    const wrapper = document.getElementById("heroSliderWrapper");
+    if (!sliderContainer || !dotsContainer) return;
+
+    sliderContainer.innerHTML = HERO_FEATURED_SLIDES.map((slide, idx) => `
+        <div class="hero-slide ${idx === 0 ? 'active' : ''}" data-index="${idx}">
+            <img src="${slide.image}" alt="${slide.title}" class="hero-slide-img" loading="${idx === 0 ? 'eager' : 'lazy'}" />
+            <div class="hero-slide-overlay">
+                <div class="hero-slide-info">
+                    <h4 class="hero-slide-title">${slide.title}</h4>
+                    <p class="hero-slide-desc">${slide.desc}</p>
+                </div>
+                <button class="hero-slide-btn" onclick="openRouteModal('${slide.id}')">
+                    İncele
+                </button>
+            </div>
+        </div>
+    `).join("");
+
+    dotsContainer.innerHTML = HERO_FEATURED_SLIDES.map((_, idx) => `
+        <span class="hero-slider-dot ${idx === 0 ? 'active' : ''}" onclick="goToHeroSlide(${idx})"></span>
+    `).join("");
+
+    startHeroSliderTimer();
+
+    if (wrapper) {
+        wrapper.addEventListener("mouseenter", () => stopHeroSliderTimer());
+        wrapper.addEventListener("mouseleave", () => startHeroSliderTimer());
+    }
+}
+
+function showHeroSlide(index) {
+    const slides = document.querySelectorAll(".hero-slide");
+    const dots = document.querySelectorAll(".hero-slider-dot");
+    if (!slides.length) return;
+
+    heroCurrentIndex = (index + slides.length) % slides.length;
+
+    slides.forEach((s, idx) => {
+        s.classList.toggle("active", idx === heroCurrentIndex);
+    });
+
+    dots.forEach((d, idx) => {
+        d.classList.toggle("active", idx === heroCurrentIndex);
+    });
+}
+
+function nextHeroSlide() {
+    showHeroSlide(heroCurrentIndex + 1);
+}
+
+function prevHeroSlide() {
+    showHeroSlide(heroCurrentIndex - 1);
+}
+
+function goToHeroSlide(index) {
+    showHeroSlide(index);
+    restartHeroSliderTimer();
+}
+
+function startHeroSliderTimer() {
+    stopHeroSliderTimer();
+    heroSlideTimer = setInterval(() => {
+        nextHeroSlide();
+    }, HERO_SLIDE_INTERVAL);
+}
+
+function stopHeroSliderTimer() {
+    if (heroSlideTimer) {
+        clearInterval(heroSlideTimer);
+        heroSlideTimer = null;
+    }
+}
+
+function restartHeroSliderTimer() {
+    stopHeroSliderTimer();
+    startHeroSliderTimer();
 }
