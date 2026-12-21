@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="Default Rider Avatar Dark">
+  <defs>
+    <clipPath id="avatarClipDark">
+      <circle cx="60" cy="60" r="60"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#avatarClipDark)">
+    <rect width="120" height="120" fill="#2E3034"/>
+    <circle cx="60" cy="44" r="20" fill="#8C919A"/>
+    <path d="M18 116 C18 88, 36 74, 60 74 C84 74, 102 88, 102 116 Z" fill="#8C919A"/>
+  </g>
+</svg>

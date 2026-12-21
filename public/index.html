@@ -12,8 +12,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Montserrat:wght@500;600;700;800;900&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
-    <!-- Leaflet CSS -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- MapLibre GL JS CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
     
     <!-- Favicon & Brand Icons -->
     <link rel="icon" type="image/png" href="assets/icons/logo_emblem_square.png">
@@ -45,7 +45,7 @@
                         </a>
                         <div class="nav-dropdown-panel">
                             <a href="#routesSection" onclick="setRouteCategoryFilter('all'); closeMobileMenu();" data-i18n="navSubAllRoutes"><i class="fa-solid fa-compass"></i> Tüm Rotalar &amp; Mola Mekanları</a>
-                            <a href="#bikeTypeSection" onclick="closeMobileMenu();" data-i18n="navMotorTypes"><i class="fa-solid fa-motorcycle"></i> Motor Türüne Göre Rotalar</a>
+                            <a href="#routesSection" onclick="closeMobileMenu();" data-i18n="navMotorTypes"><i class="fa-solid fa-motorcycle"></i> Motor Türüne Göre Rotalar</a>
                             <a href="javascript:void(0)" onclick="openRouteBuilderModal(); closeMobileMenu();" data-i18n="navBuilderLink"><i class="fa-solid fa-route"></i> Rota Çiz (OSRM &amp; GPX)</a>
                             <a href="profile.html" onclick="closeMobileMenu();" data-i18n="navProfileLink"><i class="fa-solid fa-id-badge"></i> Garajım &amp; Bakım Takibi</a>
                             <a href="admin.html" onclick="closeMobileMenu();" data-i18n="navAdminLink"><i class="fa-solid fa-shield-halved"></i> Yönetim Paneli</a>
@@ -290,44 +290,8 @@
 
     <!-- Main Content Flow (Matches Top Editorial Aesthetic) -->
     <main class="main-container">
-        <!-- Routes Discovery & Motorcycle Type Pill Filter -->
+        <!-- Routes Discovery & Unified Search Filter -->
         <section class="routes-discovery-section" id="routesSection">
-            <div class="bike-type-header-row">
-                <div class="bike-type-header">
-                    <div class="bike-type-kicker" data-i18n="bikeFilterKicker">ÖNE ÇIKAN ROTALAR</div>
-                    <h2 data-i18n="routesSectionTitle">Motor Türüne Göre Rotalar</h2>
-                    <p id="activeRouteCount" style="color: var(--text-muted); font-size: 0.9rem;">Rotalar listeleniyor...</p>
-                </div>
-                <button type="button" class="btn btn-primary btn-draw-route" onclick="openRouteBuilderModal()">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                    <span data-i18n="navDrawRoute">Rota Çiz</span>
-                </button>
-            </div>
-
-            <!-- Compact Horizontal Motorcycle Type Filter Pills -->
-            <div class="bike-type-pills" id="bikeTypeSection" role="tablist" aria-label="Motosiklet Türleri">
-                <button type="button" class="bike-tab-btn active" data-category="all" onclick="setBikeCategoryFilter('all')">
-                    <img src="assets/icons/cat_all_clean.png" alt="" class="bike-pill-icon" />
-                    <span data-i18n="tabAllTitle">Tüm Rotalar</span>
-                </button>
-                <button type="button" class="bike-tab-btn" data-category="touring-chopper" onclick="setBikeCategoryFilter('touring-chopper')">
-                    <img src="assets/icons/cat_naked_clean.png" alt="" class="bike-pill-icon" />
-                    <span data-i18n="tabNakedTitle">Naked / Streetfighter</span>
-                </button>
-                <button type="button" class="bike-tab-btn" data-category="racing" onclick="setBikeCategoryFilter('racing')">
-                    <img src="assets/icons/cat_racing_clean.png" alt="" class="bike-pill-icon" />
-                    <span data-i18n="tabRacingTitle">Racing / Supersport</span>
-                </button>
-                <button type="button" class="bike-tab-btn" data-category="cross-enduro" onclick="setBikeCategoryFilter('cross-enduro')">
-                    <img src="assets/icons/cat_cross_clean.png" alt="" class="bike-pill-icon" />
-                    <span data-i18n="tabCrossTitle">Cross / Enduro</span>
-                </button>
-                <button type="button" class="bike-tab-btn" data-category="adventure" onclick="setBikeCategoryFilter('adventure')">
-                    <img src="assets/icons/cat_adventure_trans.png" alt="" class="bike-pill-icon" />
-                    <span data-i18n="tabAdventureTitle">Adventure / Touring</span>
-                </button>
-            </div>
-
             <!-- Unified 1-Row Search & Filter Bar -->
             <div class="filter-bar-section" id="filterBarSection">
                 <div class="filter-card">
@@ -375,7 +339,7 @@
                 </div>
             </div>
             <div class="map-wrapper">
-                <div id="leafletMap"></div>
+                <div id="rotamotoMap"></div>
             </div>
         </section>
 
@@ -536,7 +500,7 @@
             <div class="footer-col">
                 <h4 data-i18n="footerQuickLinks"><i class="fa-solid fa-compass" style="color: var(--primary);"></i> Hızlı Bağlantılar</h4>
                 <ul class="footer-links">
-                    <li><a href="#bikeTypeSection" data-i18n="footerLinkMotorTypes"><i class="fa-solid fa-angle-right" style="font-size: 0.75rem; color: var(--primary);"></i> Motor Türleri</a></li>
+                    <li><a href="#routesSection" data-i18n="footerLinkMotorTypes"><i class="fa-solid fa-angle-right" style="font-size: 0.75rem; color: var(--primary);"></i> Motor Türleri</a></li>
                     <li><a href="#mapSection" data-i18n="footerLinkWorldMap"><i class="fa-solid fa-angle-right" style="font-size: 0.75rem; color: var(--primary);"></i> Dünya Haritası</a></li>
                     <li><a href="#routesSection" data-i18n="footerLinkRoutes"><i class="fa-solid fa-angle-right" style="font-size: 0.75rem; color: var(--primary);"></i> Rotalar & Mekanlar</a></li>
                     <li><a href="javascript:void(0)" onclick="openRouteBuilderModal()" data-i18n="footerLinkRouteBuilder"><i class="fa-solid fa-angle-right" style="font-size: 0.75rem; color: var(--primary);"></i> Kendi Rotanı Çiz</a></li>
@@ -946,9 +910,10 @@
 
 
 
-    <!-- Leaflet JS -->
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- MapLibre GL JS -->
+    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
     <!-- Application JS Files -->
+    <script src="js/api-client.js"></script>
     <script src="js/i18n.js"></script>
     <script src="js/mock-data.js"></script>
     <script src="js/map.js"></script>

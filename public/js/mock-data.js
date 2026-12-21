@@ -571,6 +571,9 @@ function safeWriteMockStorage(key, value) {
 }
 
 function saveRouteReview(routeId, reviewObj) {
+    if (window.RotaMotoApi && window.RotaMotoApi.isDbActive()) {
+        window.RotaMotoApi.createReview({ routeId, targetType: 'route', ...reviewObj }).catch(() => {});
+    }
     const map = safeParseMockStorage("rotamoto_route_reviews", {});
     if (!Array.isArray(map[routeId])) {
         map[routeId] = [];
@@ -580,6 +583,9 @@ function saveRouteReview(routeId, reviewObj) {
 }
 
 function savePitstopReview(routeId, pitstopIndex, reviewObj) {
+    if (window.RotaMotoApi && window.RotaMotoApi.isDbActive()) {
+        window.RotaMotoApi.createReview({ routeId, targetType: 'pitstop', pitstopIndex, ...reviewObj }).catch(() => {});
+    }
     const map = safeParseMockStorage("rotamoto_pitstop_reviews", {});
     const key = `${routeId}_pit_${pitstopIndex}`;
     if (!Array.isArray(map[key])) {
@@ -596,6 +602,10 @@ function deleteRouteReview(routeId, reviewId) {
         : "Bu yorumu ve değerlendirmeyi silmek istediğinizden emin misiniz?";
 
     if (!confirm(confirmMsg)) return;
+
+    if (window.RotaMotoApi && window.RotaMotoApi.isDbActive()) {
+        window.RotaMotoApi.deleteReview(reviewId).catch(() => {});
+    }
 
     // 1. Silinen yorum ID'lerine ekle
     const deletedStored = localStorage.getItem("rotamoto_deleted_review_ids");
@@ -636,6 +646,10 @@ function deletePitstopReview(routeId, pitstopIndex, reviewId) {
 
     if (!confirm(confirmMsg)) return;
 
+    if (window.RotaMotoApi && window.RotaMotoApi.isDbActive()) {
+        window.RotaMotoApi.deleteReview(reviewId).catch(() => {});
+    }
+
     // 1. Silinen yorum ID'lerine ekle
     const deletedStored = localStorage.getItem("rotamoto_deleted_review_ids");
     let deletedIds = deletedStored ? JSON.parse(deletedStored) : [];
@@ -672,10 +686,18 @@ function getStoredRoutes() {
     const deletedIds = safeParseMockStorage("rotamoto_deleted_route_ids", []);
     const deletedReviewIds = safeParseMockStorage("rotamoto_deleted_review_ids", []);
 
+    const dbRoutes = Array.isArray(window.__rotamotoDbRoutes) ? window.__rotamotoDbRoutes : null;
     const customRoutes = safeParseMockStorage("rotamoto_custom_routes", []);
     // Onay bekleyen veya reddedilen kullanıcı rotaları ziyaretçi vitrininden kaldırılır
     const publishedCustomRoutes = customRoutes.filter(r => r && (!r.status || r.status === 'approved'));
-    const allRoutes = [...publishedCustomRoutes, ...MOCK_ROUTES];
+    let allRoutes;
+    if (dbRoutes && dbRoutes.length > 0) {
+        const dbMap = new Map(dbRoutes.map(r => [String(r.id), r]));
+        publishedCustomRoutes.forEach(r => { if (!dbMap.has(String(r.id))) dbMap.set(String(r.id), r); });
+        allRoutes = Array.from(dbMap.values()).filter(r => r && (!r.status || r.status === 'approved'));
+    } else {
+        allRoutes = [...publishedCustomRoutes, ...MOCK_ROUTES];
+    }
 
     const routeReviewsMap = safeParseMockStorage("rotamoto_route_reviews", {});
     const pitstopReviewsMap = safeParseMockStorage("rotamoto_pitstop_reviews", {});
@@ -709,6 +731,13 @@ function getStoredRoutes() {
 }
 
 function saveCustomRoute(newRoute) {
+    if (window.RotaMotoApi && window.RotaMotoApi.isDbActive()) {
+        window.RotaMotoApi.createRoute(newRoute).then((res) => {
+            if (res && res.ok && res.data && res.data.route && Array.isArray(window.__rotamotoDbRoutes)) {
+                window.__rotamotoDbRoutes.unshift(res.data.route);
+            }
+        }).catch(() => {});
+    }
     const raw = localStorage.getItem("rotamoto_custom_routes");
     let routes = [];
     if (raw) {
@@ -739,6 +768,10 @@ function deleteRoute(routeId, event) {
 
     if (!confirm(confirmMsg)) {
         return;
+    }
+
+    if (window.RotaMotoApi && window.RotaMotoApi.isDbActive()) {
+        window.RotaMotoApi.deleteRoute(routeId).catch(() => {});
     }
 
     // 1. Kullanıcı tarafından oluşturulmuş özel rotalardan sil
@@ -825,6 +858,9 @@ function toggleSaveRoute(routeId) {
         localStorage.setItem("rotamoto_saved_routes", JSON.stringify(saved));
         localStorage.setItem("rotamoto_route_stats", JSON.stringify(map));
     } catch (e) {}
+    if (window.RotaMotoApi && window.RotaMotoApi.isDbActive()) {
+        window.RotaMotoApi.toggleFavorite(routeId).catch(() => {});
+    }
     return nowSaved;
 }
 

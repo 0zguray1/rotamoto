@@ -467,6 +467,9 @@ function handleCreateTicketSubmit(e) {
   const tickets = getStoredTickets();
   tickets.unshift(newTicket);
   saveStoredTickets(tickets);
+  if (window.RotaMotoApi && window.RotaMotoApi.isDbActive()) {
+    window.RotaMotoApi.createTicket(newTicket).catch(() => {});
+  }
 
   if (typeof renderProfileSupportTickets === 'function') {
     let u = null;

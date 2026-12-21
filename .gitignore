@@ -8,3 +8,6 @@ backups/
 debug.log
 .agents/
 skills-lock.json
+.env
+.env.local
+.env.*.local

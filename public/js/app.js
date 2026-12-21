@@ -38,6 +38,15 @@ function applyTheme(theme) {
     }
 
     document.documentElement.setAttribute("data-theme", targetTheme);
+    if (typeof syncThemeAvatars === "function") {
+        syncThemeAvatars();
+    }
+    if (typeof syncMainMapTheme === "function") {
+        syncMainMapTheme();
+    }
+    if (typeof syncBuilderMapTheme === "function") {
+        syncBuilderMapTheme();
+    }
 
     const btn = document.getElementById("themeToggleBtn");
     if (btn) {

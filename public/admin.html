@@ -752,23 +752,9 @@
   }
 
   .stat-card:hover {
-    transform: translateY(-3px);
+    transform: translateY(-2px);
     box-shadow: var(--shadow-card);
   }
-
-  .stat-card::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 3px;
-  }
-
-  .stat-card.orange::before { background: linear-gradient(90deg, var(--primary), var(--primary-hover)); }
-  .stat-card.blue::before { background: linear-gradient(90deg, var(--accent-blue), #039be5); }
-  .stat-card.green::before { background: linear-gradient(90deg, var(--accent-green), #34d399); }
-  .stat-card.gold::before { background: linear-gradient(90deg, var(--accent-gold), #ffd740); }
 
   .stat-icon {
     width: 52px;
@@ -1701,20 +1687,20 @@
       <div class="form-group">
         <label data-i18n="admLoginUserLabel">E-posta veya Kullanıcı Adı</label>
         <div class="input-wrap">
-          <input type="text" id="login-username" class="form-input" placeholder="admin@gmail.com" autocomplete="off">
+          <input type="text" id="login-username" class="form-input" placeholder="admin@rotamoto.com" autocomplete="off">
           <i class="fas fa-envelope"></i>
         </div>
       </div>
       <div class="form-group">
         <label data-i18n="admLoginPassLabel">Şifre</label>
         <div class="input-wrap">
-          <input type="password" id="login-password" class="form-input" placeholder="admin 123" autocomplete="off">
+          <input type="password" id="login-password" class="form-input" placeholder="••••••••" autocomplete="off">
           <i class="fas fa-lock"></i>
         </div>
       </div>
       <button type="submit" class="btn-login" data-i18n="admLoginBtn"><i class="fas fa-sign-in-alt"></i> Giriş Yap</button>
     </form>
-    <div class="login-hint"><span data-i18n="admLoginHint">Admin Girişi:</span> <code>admin@gmail.com</code> / <code>admin 123</code></div>
+    <div class="login-hint"><span data-i18n="admLoginHint">Admin Girişi:</span> <code>admin@rotamoto.com</code></div>
   </div>
 </div>
 
@@ -2549,6 +2535,7 @@
   <span id="toast-msg">İşlem tamamlandı</span>
 </div>
 
+<script src="js/api-client.js"></script>
 <script src="js/mock-data.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/auth.js"></script>
@@ -2583,8 +2570,8 @@ applyTheme(currentTheme);
 /* ══════════════════════════════════════
    DATA
 ══════════════════════════════════════ */
-const ADMIN_USERS = ['admin', 'admin@gmail.com'];
-const ADMIN_PASSWORDS = ['admin 123', 'admin123'];
+const ADMIN_USERS = ['admin', 'admin@gmail.com', 'admin@rotamoto.com'];
+const ADMIN_PASS_HASHES = ['25f43b1486ad95a1398e3eeb3d83bc4010015fcc9bedb35b432e00298d5021f7'];
 const SESSION_KEY = 'rotamoto_admin_session';
 
 const DEMO_ROUTES = [
@@ -2609,7 +2596,21 @@ const MOCK_LOGS = [
 /* ══════════════════════════════════════
    AUTH
 ══════════════════════════════════════ */
-function checkSession() {
+async function checkSession() {
+  if (window.RotaMotoApi) {
+    const h = await window.RotaMotoApi.checkHealth();
+    if (h.dbConnected) {
+      const me = await window.RotaMotoApi.getMe();
+      if (me.ok && me.data && me.data.user && me.data.user.role === 'admin') {
+        localStorage.setItem(SESSION_KEY, 'active');
+        showPanel();
+        return;
+      }
+      localStorage.removeItem(SESSION_KEY);
+      showLogin();
+      return;
+    }
+  }
   const s = localStorage.getItem(SESSION_KEY);
   if (s === 'active') showPanel();
   else showLogin();
@@ -2626,12 +2627,32 @@ function showPanel() {
   initPanel();
 }
 
-document.getElementById('login-form').addEventListener('submit', function(e) {
+document.getElementById('login-form').addEventListener('submit', async function(e) {
   e.preventDefault();
   const u = document.getElementById('login-username').value.trim().toLowerCase();
   const p = document.getElementById('login-password').value.trim();
   const errEl = document.getElementById('login-error');
-  if (ADMIN_USERS.includes(u) && ADMIN_PASSWORDS.includes(p)) {
+
+  if (window.RotaMotoApi) {
+    const h = await window.RotaMotoApi.checkHealth();
+    if (h.dbConnected) {
+      const res = await window.RotaMotoApi.login(u, p);
+      if (res.ok && res.data && res.data.user && res.data.user.role === 'admin') {
+        localStorage.setItem(SESSION_KEY, 'active');
+        errEl.classList.remove('show');
+        showPanel();
+      } else {
+        document.getElementById('login-error-msg').textContent = (res.ok ? 'Bu hesap yönetici (admin) yetkisine sahip değil!' : (res.message || 'E-posta veya şifre hatalı!'));
+        errEl.classList.add('show');
+        document.getElementById('login-password').value = '';
+        document.getElementById('login-password').focus();
+      }
+      return;
+    }
+  }
+
+  const pHash = (typeof hashPassword === 'function') ? await hashPassword(p) : '';
+  if (ADMIN_USERS.includes(u) && ADMIN_PASS_HASHES.includes(pHash)) {
     localStorage.setItem(SESSION_KEY, 'active');
     errEl.classList.remove('show');
     showPanel();
@@ -2644,6 +2665,9 @@ document.getElementById('login-form').addEventListener('submit', function(e) {
 });
 
 document.getElementById('btn-logout').addEventListener('click', function() {
+  if (window.RotaMotoApi && window.RotaMotoApi.isDbActive()) {
+    window.RotaMotoApi.logout().catch(() => {});
+  }
   localStorage.removeItem(SESSION_KEY);
   showLogin();
   showToast('Başarıyla çıkış yapıldı.', 'info');
@@ -2740,8 +2764,22 @@ function getRideLogs() {
 }
 
 function getAllUsers() {
+  if (window.__adminDbOverview && Array.isArray(window.__adminDbOverview.users)) {
+    return window.__adminDbOverview.users.map(u => ({
+      id: String(u.id),
+      username: u.username || 'Bilinmiyor',
+      email: u.email || '-',
+      role: u.role || 'user',
+      bikeModel: u.bikeModel || '-',
+      points: Number(u.points) || 0,
+      badges: Array.isArray(u.badges) ? u.badges : [],
+      joinedDate: u.joinedDate || '2026',
+      status: u.status || 'active',
+      isDemo: Boolean(u.isDemo)
+    }));
+  }
   const registered = getRegisteredUsers().map(u => ({
-    id: u.id || ('u_' + u.username),
+    id: String(u.id || ('u_' + u.username)),
     username: u.username || u.name || 'Bilinmiyor',
     email: u.email || '-',
     bikeModel: u.bikeModel || u.motorcycle || '-',
@@ -2838,7 +2876,24 @@ window.addEventListener('storage', updateAdminNavBadges);
 /* ══════════════════════════════════════
    INIT PANEL
 ══════════════════════════════════════ */
-function initPanel() {
+async function initPanel() {
+  if (window.RotaMotoApi && window.RotaMotoApi.isDbActive()) {
+    const ov = await window.RotaMotoApi.getAdminOverview();
+    if (ov && ov.ok && ov.data) {
+      window.__adminDbOverview = ov.data;
+      try {
+        if (Array.isArray(ov.data.routes)) {
+          localStorage.setItem('rotamoto_custom_routes', JSON.stringify(ov.data.routes.filter(r => r.isCustom)));
+        }
+        if (Array.isArray(ov.data.tickets)) {
+          localStorage.setItem('rotamoto_support_tickets', JSON.stringify(ov.data.tickets));
+        }
+        if (Array.isArray(ov.data.crews)) {
+          localStorage.setItem('rotamoto_crews', JSON.stringify(ov.data.crews));
+        }
+      } catch(e) {}
+    }
+  }
   document.querySelectorAll('.search-input').forEach(inp => { inp.value = ''; });
   setTimeout(() => {
     document.querySelectorAll('.search-input').forEach(inp => { inp.value = ''; });
@@ -2971,6 +3026,9 @@ function deleteUser(id, isDemo) {
   let registered = getRegisteredUsers();
   registered = registered.filter(u => (u.id || ('u_' + u.username)) !== id);
   localStorage.setItem('rotamoto_registered_users', JSON.stringify(registered));
+  if (window.RotaMotoApi && window.RotaMotoApi.isDbActive()) {
+    window.RotaMotoApi.deleteAdminUser(id).catch(() => {});
+  }
   showToast('Kullanıcı silindi.', 'success');
   renderMembers(document.getElementById('member-search').value);
   renderDashboard();
@@ -3014,6 +3072,9 @@ function approveRoute(routeId) {
     r.status = 'approved';
     delete r.rejectionReason;
     saveAdminCustomRoutes(routes);
+    if (window.RotaMotoApi && window.RotaMotoApi.isDbActive()) {
+      window.RotaMotoApi.approveAdminRoute(routeId).catch(() => {});
+    }
     showToast(`"${r.title || r.name}" rotası onaylandı ve yayımlandı!`, 'success');
     renderRoutes();
   }
@@ -3061,6 +3122,9 @@ function confirmRejectRoute() {
   r.status = 'rejected';
   r.rejectionReason = reason;
   saveAdminCustomRoutes(routes);
+  if (window.RotaMotoApi && window.RotaMotoApi.isDbActive()) {
+    window.RotaMotoApi.rejectAdminRoute(pendingRejectRouteId, reason).catch(() => {});
+  }
   closeRejectRouteModal();
   showToast(`"${r.title || r.name}" rotası gerekçesiyle reddedildi.`, 'warning');
   renderRoutes();
@@ -3302,7 +3366,9 @@ function renderRideLogs() {
   }
   getAdminCustomRoutes().forEach(r => { allRoutesMap[r.id] = r.title || r.titleEn || r.id; });
 
-  const rawLogs = (typeof getAllRideLogs === 'function') ? getAllRideLogs() : getRideLogs();
+  const rawLogs = (window.__adminDbOverview && Array.isArray(window.__adminDbOverview.rideLogs))
+    ? window.__adminDbOverview.rideLogs
+    : ((typeof getAllRideLogs === 'function') ? getAllRideLogs() : getRideLogs());
   const logs = rawLogs.map(l => ({
     user: l.user || l.userName || l.username || 'Bilinmiyor',
     route: l.route || l.routeName || (l.routeId && allRoutesMap[l.routeId]) || l.routeId || '-',
@@ -3637,7 +3703,7 @@ function deleteSponsor(id) {
 ══════════════════════════════════════ */
 function inspectUser(userId) {
   const users = getAllUsers();
-  const user = users.find(u => u.id === userId);
+  const user = users.find(u => String(u.id) === String(userId));
 
   if (!user) {
     showToast('Kullanıcı bulunamadı!', 'error');
@@ -3645,11 +3711,12 @@ function inspectUser(userId) {
   }
 
   // Bu kullanıcıya ait sürüş loglarını getir
-  const allLogs = [...MOCK_LOGS, ...getRideLogs()];
+  const dbLogs = (window.__adminDbOverview && Array.isArray(window.__adminDbOverview.rideLogs)) ? window.__adminDbOverview.rideLogs : [];
+  const allLogs = [...dbLogs, ...MOCK_LOGS, ...getRideLogs()];
   const userLogs = allLogs.filter(l => {
-    const lUser = String(l.user || l.username || '').toLowerCase();
+    const lUser = String(l.user || l.userName || l.username || '').toLowerCase();
     const uName = String(user.username || '').toLowerCase();
-    return lUser === uName || l.userId === user.id;
+    return lUser === uName || String(l.userId || '') === String(user.id);
   });
 
   // Rütbe ve Seviye belirleme
@@ -3741,7 +3808,7 @@ function inspectUser(userId) {
 
     <!-- Admin Hızlı Aksiyonları -->
     <div style="margin-top:20px;padding-top:16px;border-top:1px dashed var(--border-glass);display:flex;gap:10px;flex-wrap:wrap;">
-      <a href="profile.html" target="_blank" class="btn-admin-secondary" style="font-size:13px;padding:8px 14px;text-decoration:none;display:inline-flex;align-items:center;gap:6px;">
+      <a href="profile.html?userId=${encodeURIComponent(user.id)}" target="_blank" class="btn-admin-secondary" style="font-size:13px;padding:8px 14px;text-decoration:none;display:inline-flex;align-items:center;gap:6px;">
         <i class="fas fa-id-badge" style="color:var(--primary);"></i> Kullanıcı Profilini Aç
       </a>
       <button class="btn-admin-secondary" style="font-size:13px;padding:8px 14px;" onclick="editUserPoints('${user.id}')">
@@ -3764,7 +3831,25 @@ function closeUserInspectModal() {
   if (modal) modal.classList.remove('show');
 }
 
-function toggleUserStatus(userId) {
+async function toggleUserStatus(userId) {
+  if (window.RotaMotoApi && window.RotaMotoApi.isDbActive() && window.__adminDbOverview && Array.isArray(window.__adminDbOverview.users)) {
+    const uDb = window.__adminDbOverview.users.find(x => String(x.id) === String(userId));
+    if (!uDb) {
+      showToast('Kullanıcı bulunamadı.', 'error');
+      return;
+    }
+    const nextStatus = (uDb.status === 'active') ? 'suspended' : 'active';
+    const res = await window.RotaMotoApi.setAdminUserStatus(userId, nextStatus);
+    if (!res.ok) {
+      showToast(res.message || 'Durum güncellenemedi.', 'error');
+      return;
+    }
+    uDb.status = nextStatus;
+    showToast(`Kullanıcı durumu: ${nextStatus === 'active' ? 'Aktif' : 'Askıya Alındı'}`, 'success');
+    inspectUser(userId);
+    renderMembers();
+    return;
+  }
   let registered = getRegisteredUsers();
   const u = registered.find(x => (x.id || ('u_' + x.username)) === userId);
   if (!u) {
@@ -3778,9 +3863,9 @@ function toggleUserStatus(userId) {
   renderMembers();
 }
 
-function editUserPoints(userId) {
+async function editUserPoints(userId) {
   const users = getAllUsers();
-  const u = users.find(x => x.id === userId);
+  const u = users.find(x => String(x.id) === String(userId));
   if (!u) return;
 
   const currentPts = u.points || 0;
@@ -3793,7 +3878,19 @@ function editUserPoints(userId) {
     return;
   }
 
-  if (u.isDemo) {
+  if (window.RotaMotoApi && window.RotaMotoApi.isDbActive() && window.__adminDbOverview && Array.isArray(window.__adminDbOverview.users)) {
+    const res = await window.RotaMotoApi.setAdminUserPoints(userId, newPts);
+    if (!res.ok) {
+      showToast(res.message || 'Puan güncellenemedi.', 'error');
+      return;
+    }
+    const dbItem = window.__adminDbOverview.users.find(x => String(x.id) === String(userId));
+    if (dbItem && res.data && res.data.user) {
+      dbItem.points = res.data.user.points;
+      dbItem.badges = res.data.user.badges;
+    }
+    showToast(`Puan güncellendi: ${newPts} XP`, 'success');
+  } else if (u.isDemo) {
     u.points = newPts;
     showToast('Demo kullanıcı puanı geçici olarak güncellendi.', 'info');
   } else {
@@ -4232,6 +4329,9 @@ function saveAdminTicketReply() {
                 new Date().toLocaleTimeString('tr-TR', { hour:'2-digit', minute:'2-digit' });
 
   saveAdminTickets(tickets);
+  if (window.RotaMotoApi && window.RotaMotoApi.isDbActive()) {
+    window.RotaMotoApi.replyAdminTicket(t.id, { adminReply: reply, status: status }).catch(() => {});
+  }
   showToast(`Destek bileti #${t.id} yanıtlandı ve kaydedildi.`, 'success');
   closeTicketInspectModal();
   renderAdminSupport();

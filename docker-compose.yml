@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: rotamoto_postgres
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PGPORT:-5433}:5432"
+    environment:
+      POSTGRES_DB: ${PGDATABASE:-rotamoto}
+      POSTGRES_USER: ${PGUSER:-rotamoto}
+      POSTGRES_PASSWORD: ${PGPASSWORD:?PGPASSWORD .env dosyasında tanımlı olmalıdır}
+    volumes:
+      - rotamoto_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PGUSER:-rotamoto} -d ${PGDATABASE:-rotamoto}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  rotamoto_pgdata:

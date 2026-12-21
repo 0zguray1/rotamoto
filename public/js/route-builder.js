@@ -47,72 +47,88 @@ function setBuilderStatus(state, message) {
     }
 }
 
+let builderSelectedStyleKey = null;
+let builderStyleReady = false;
+
 function initRouteBuilderMap() {
     const builderMapEl = document.getElementById("builderMap");
-    if (!builderMapEl) return;
+    if (!builderMapEl || typeof maplibregl === "undefined") return;
 
-    const worldBounds = L.latLngBounds(
-        L.latLng(-85.0, -180.0),
-        L.latLng(85.0, 180.0)
-    );
+    const initialStyle = (typeof resolveOpenFreeMapStyle === "function")
+        ? resolveOpenFreeMapStyle(builderSelectedStyleKey || 'liberty')
+        : "https://tiles.openfreemap.org/styles/liberty";
 
-    builderMap = L.map("builderMap", {
-        center: [39.1, 35.2],
-        zoom: 6,
+    builderStyleReady = false;
+    builderMap = new maplibregl.Map({
+        container: "builderMap",
+        style: initialStyle,
+        center: [35.2, 39.1], // [lng, lat]
+        zoom: 5.5,
         minZoom: 2,
-        maxZoom: 18,
-        worldCopyJump: false,
-        maxBounds: worldBounds,
-        maxBoundsViscosity: 1.0,
-        zoomControl: true
+        maxZoom: 19,
+        renderWorldCopies: false
+    });
+
+    builderMap.invalidateSize = function () {
+        if (builderMap) builderMap.resize();
+    };
+
+    builderMap.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-left');
+    if (typeof RotaMotoStyleSwitcherControl === "function") {
+        builderMap.addControl(new RotaMotoStyleSwitcherControl((styleKey) => {
+            builderSelectedStyleKey = styleKey;
+            if (builderMap && typeof resolveOpenFreeMapStyle === "function") {
+                builderStyleReady = false;
+                builderMap.setStyle(resolveOpenFreeMapStyle(styleKey));
+                setTimeout(syncBuilderLayerToMap, 40);
+                setTimeout(syncBuilderLayerToMap, 250);
+            }
+        }), 'top-right');
+    }
+
+    function syncBuilderLayerToMap() {
+        if (!builderMap) return;
+        try { if (!builderMap.getStyle()) return; } catch (e) { return; }
+        builderStyleReady = true;
+        ensureBuilderRouteLayers();
+        drawBuilderPolyline();
+    }
+
+    builderMap.on('load', syncBuilderLayerToMap);
+    builderMap.on('style.load', syncBuilderLayerToMap);
+    builderMap.on('styledata', () => {
+        if (builderMap && !builderMap.getSource('builder-route-source')) {
+            syncBuilderLayerToMap();
+        }
+    });
+    builderMap.on('idle', () => {
+        if (builderMap && !builderMap.getSource('builder-route-source')) {
+            syncBuilderLayerToMap();
+        }
     });
 
     setTimeout(() => {
-        if (builderMap) {
-            builderMap.invalidateSize();
-            builderMap.setView([39.1, 35.2], 6);
-        }
+        if (builderMap) builderMap.resize();
     }, 200);
 
     setTimeout(() => {
-        if (builderMap) builderMap.invalidateSize();
+        if (builderMap) builderMap.resize();
     }, 600);
 
-    const osmLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: '&copy; OpenStreetMap contributors',
-        noWrap: true
-    });
-
-    const topoLayer = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
-        attribution: 'Map style: &copy; OpenTopoMap',
-        maxZoom: 17,
-        noWrap: true
-    });
-
-    const esriSatellite = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
-        attribution: 'Tiles &copy; Esri',
-        noWrap: true
-    });
-
-    osmLayer.addTo(builderMap);
-
-    const baseMaps = {
-        "🌐 Dünya Haritası": osmLayer,
-        "🏔️ Dağ & Arazi (Cross/Enduro)": topoLayer,
-        "🛰️ Uydu Görünümü": esriSatellite
-    };
-
-    L.control.layers(baseMaps, null, { position: 'topright' }).addTo(builderMap);
-
     builderMap.on('click', function (e) {
+        const latlng = { lat: e.lngLat.lat, lng: e.lngLat.lng };
         if (relocatingWaypointIndex !== -1) {
-            setWaypointPosition(relocatingWaypointIndex, e.latlng);
+            setWaypointPosition(relocatingWaypointIndex, latlng);
             cancelRelocateMode();
         } else {
-            addWaypointToBuilder(e.latlng);
+            addWaypointToBuilder(latlng);
         }
     });
 }
+
+window.syncBuilderMapTheme = function () {
+    // Varsayılan rota çizici haritası tüm temalarda OpenFreeMap Liberty olarak kalır
+};
 
 const POINT_TYPES = {
     normal: { icon: '📍', label: 'Yol Durağı', labelEn: 'Road Stop', color: '#0066ff' },
@@ -290,10 +306,9 @@ async function updateBuilderStateAndRoute() {
 
 function renderAllBuilderMarkers() {
     // Mevcut harita pinlerini temizle
-    builderMarkers.forEach(m => {
-        if (builderMap) builderMap.removeLayer(m);
-    });
+    builderMarkers.forEach(m => m.remove());
     builderMarkers = [];
+    if (!builderMap || typeof maplibregl === "undefined") return;
 
     const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
 
@@ -308,25 +323,12 @@ function renderAllBuilderMarkers() {
         const isRelocating = (relocatingWaypointIndex === idx);
         const activeBorderColor = isRelocating ? '#ff9900' : '#ffffff';
 
-        const markerIcon = L.divIcon({
-            className: `builder-marker-icon ${isRelocating ? 'marker-pulsing' : ''}`,
-            html: `<div style="background:${pConfig.color}; color:#fff; padding:0 8px; height:28px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:12px; border:2.5px solid ${activeBorderColor}; box-shadow:0 3px 10px rgba(0,0,0,0.5); white-space:nowrap; cursor:grab;">${iconSymbol} ${markerIndex}</div>`,
-            iconSize: [46, 28],
-            iconAnchor: [23, 14]
-        });
-
-        const marker = L.marker([lat, lng], { 
-            icon: markerIcon,
-            draggable: true,
-            title: isEn ? 'Drag on map to change position' : 'Sürükleyerek konumunu değiştirin'
-        }).addTo(builderMap);
-
-        // Haritada pini sürükleyip bırakınca yeni konuma oturt ve rotayı yenile
-        marker.on('dragend', async function (e) {
-            const newPos = e.target.getLatLng();
-            builderWaypoints[idx].lat = newPos.lat;
-            builderWaypoints[idx].lng = newPos.lng;
-            await updateBuilderStateAndRoute();
+        const markerEl = document.createElement('div');
+        markerEl.className = `builder-marker-icon ${isRelocating ? 'marker-pulsing' : ''}`;
+        markerEl.title = isEn ? 'Drag on map to change position' : 'Sürükleyerek konumunu değiştirin';
+        markerEl.innerHTML = `<div style="background:${pConfig.color}; color:#fff; padding:0 8px; height:28px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:12px; border:2.5px solid ${activeBorderColor}; box-shadow:0 3px 10px rgba(0,0,0,0.5); white-space:nowrap; cursor:grab;">${iconSymbol} ${markerIndex}</div>`;
+        markerEl.addEventListener('click', (ev) => {
+            ev.stopPropagation();
         });
 
         const deleteLabel = isEn ? 'Noktayı Sil' : 'Noktayı Sil';
@@ -366,7 +368,24 @@ function renderAllBuilderMarkers() {
             </div>
         `;
 
-        marker.bindPopup(popupContent);
+        const popup = new maplibregl.Popup({ offset: 18 }).setHTML(popupContent);
+
+        const marker = new maplibregl.Marker({
+            element: markerEl,
+            draggable: true
+        })
+            .setLngLat([Number(lng), Number(lat)])
+            .setPopup(popup)
+            .addTo(builderMap);
+
+        // Haritada pini sürükleyip bırakınca yeni konuma oturt ve rotayı yenile
+        marker.on('dragend', async function () {
+            const newPos = marker.getLngLat();
+            builderWaypoints[idx].lat = newPos.lat;
+            builderWaypoints[idx].lng = newPos.lng;
+            await updateBuilderStateAndRoute();
+        });
+
         builderMarkers.push(marker);
     });
 }
@@ -423,29 +442,73 @@ async function fetchOSRMRealRoadRoute() {
     updateBuilderMetrics();
 }
 
+function ensureBuilderRouteLayers() {
+    if (!builderMap) return;
+    try {
+        if (!builderMap.getStyle()) return;
+        if (!builderMap.getSource('builder-route-source')) {
+            builderMap.addSource('builder-route-source', {
+                type: 'geojson',
+                data: { type: 'FeatureCollection', features: [] }
+            });
+        }
+
+        if (!builderMap.getLayer('builder-route-glow')) {
+            builderMap.addLayer({
+                id: 'builder-route-glow',
+                type: 'line',
+                source: 'builder-route-source',
+                layout: { 'line-join': 'round', 'line-cap': 'round' },
+                paint: {
+                    'line-color': '#00d2ff',
+                    'line-width': 10,
+                    'line-opacity': 0.4
+                }
+            });
+        }
+
+        if (!builderMap.getLayer('builder-route-line')) {
+            builderMap.addLayer({
+                id: 'builder-route-line',
+                type: 'line',
+                source: 'builder-route-source',
+                layout: { 'line-join': 'round', 'line-cap': 'round' },
+                paint: {
+                    'line-color': '#0088ff',
+                    'line-width': 5.5,
+                    'line-opacity': 0.96
+                }
+            });
+        }
+    } catch (err) {
+        console.warn('Builder MapLibre layer deferred:', err);
+    }
+}
+
 function drawBuilderPolyline() {
     if (!builderMap) return;
-    if (builderPolyline) builderMap.removeLayer(builderPolyline);
-    if (builderPolylineGlow) builderMap.removeLayer(builderPolylineGlow);
+    ensureBuilderRouteLayers();
+    const src = builderMap.getSource('builder-route-source');
+    if (!src) return;
 
-    if (builderRoadCoordinates.length < 2) return;
+    if (!Array.isArray(builderRoadCoordinates) || builderRoadCoordinates.length < 2) {
+        src.setData({ type: 'FeatureCollection', features: [] });
+        return;
+    }
 
-    // DIŞ ELEKTRİK MAVİ PARLAMA ÇİZGİSİ
-    builderPolylineGlow = L.polyline(builderRoadCoordinates, {
-        color: '#00d2ff',
-        weight: 10,
-        opacity: 0.4,
-        lineJoin: 'round'
-    }).addTo(builderMap);
+    const lngLatCoords = builderRoadCoordinates.map(pt => [Number(pt[1]), Number(pt[0])]);
+    src.setData({
+        type: 'FeatureCollection',
+        features: [{
+            type: 'Feature',
+            properties: {},
+            geometry: { type: 'LineString', coordinates: lngLatCoords }
+        }]
+    });
 
-    // ANA CANLI ELEKTRİK MAVİ YOL ÇİZGİSİ
-    builderPolyline = L.polyline(builderRoadCoordinates, {
-        color: lastRoadGeometrySource === 'direct' ? '#f59e0b' : '#0066ff',
-        weight: 6,
-        opacity: 0.95,
-        dashArray: lastRoadGeometrySource === 'direct' ? '8, 8' : null,
-        lineJoin: 'round'
-    }).addTo(builderMap);
+    const isDirect = lastRoadGeometrySource === 'direct';
+    builderMap.setPaintProperty('builder-route-line', 'line-color', isDirect ? '#f59e0b' : '#0088ff');
+    builderMap.setPaintProperty('builder-route-line', 'line-dasharray', isDirect ? [2, 2] : undefined);
 }
 
 function resetBuilder() {
@@ -462,15 +525,12 @@ function resetBuilder() {
     realRoadDistanceKm = 0;
     cancelRelocateMode();
 
-    if (builderPolyline && builderMap) builderMap.removeLayer(builderPolyline);
-    if (builderPolylineGlow && builderMap) builderMap.removeLayer(builderPolylineGlow);
+    if (builderMap && builderStyleReady) {
+        const src = builderMap.getSource('builder-route-source');
+        if (src) src.setData({ type: 'FeatureCollection', features: [] });
+    }
 
-    builderPolyline = null;
-    builderPolylineGlow = null;
-
-    builderMarkers.forEach(m => {
-        if (builderMap) builderMap.removeLayer(m);
-    });
+    builderMarkers.forEach(m => m.remove());
     builderMarkers = [];
     updateBuilderMetrics();
 }
@@ -976,10 +1036,11 @@ async function importGPXFile(input) {
         }
 
         const boundsSource = builderRoadCoordinates.length >= 2 ? builderRoadCoordinates : stopSource;
-        if (builderMap && boundsSource.length >= 2) {
-            const bounds = L.latLngBounds(boundsSource);
-            if (bounds.isValid()) {
-                builderMap.fitBounds(bounds, { padding: [36, 36] });
+        if (builderMap && boundsSource.length >= 2 && typeof maplibregl !== "undefined") {
+            const bounds = new maplibregl.LngLatBounds();
+            boundsSource.forEach(pt => bounds.extend([Number(pt[1]), Number(pt[0])]));
+            if (!bounds.isEmpty()) {
+                builderMap.fitBounds(bounds, { padding: 36, maxZoom: 14 });
             }
         }
 

@@ -1696,7 +1696,7 @@
             <div class="profile-hero-body">
                 <div class="profile-hero-left">
                     <div class="profile-avatar-wrap">
-                        <img src="assets/img_naked_coast.jpg" id="heroAvatar" class="profile-avatar-img"
+                        <img src="assets/icons/avatar-default-dark.svg" id="heroAvatar" class="profile-avatar-img"
                             alt="Sürücü Avatarı" />
                     </div>
                     <div class="profile-hero-info">
@@ -2143,7 +2143,7 @@
                     <!-- Profil Fotoğrafı Yükleme ve Önizleme Alanı -->
                     <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.2rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap;">
                         <div style="position: relative; width: 84px; height: 84px; border-radius: 50%; border: 3px solid var(--primary); box-shadow: 0 4px 16px rgba(255,138,0,0.25); overflow: hidden; background: var(--bg-elevated, #20262B); flex-shrink: 0;">
-                            <img id="setAvatarPreviewImg" src="assets/img_naked_coast.jpg" alt="Profil Fotoğrafı" style="width: 100%; height: 100%; object-fit: cover;" />
+                            <img id="setAvatarPreviewImg" src="assets/icons/avatar-default-dark.svg" alt="Profil Fotoğrafı" style="width: 100%; height: 100%; object-fit: cover;" />
                         </div>
                         <div style="flex: 1; min-width: 220px;">
                             <label class="form-label" data-i18n="profAvatarTitle" style="font-size: 0.95rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.4rem; display: flex; align-items: center; gap: 6px;">
@@ -2219,6 +2219,25 @@
                         </button>
                     </div>
                 </form>
+
+                <!-- Güvenli Veri Yedekleme ve Veritabanı Senkronizasyonu -->
+                <div style="border-top: 1px dashed var(--border-glass); margin-top: 1.8rem; padding-top: 1.5rem;">
+                    <h4 style="font-family: var(--font-heading); font-size: 1rem; margin-bottom: 0.5rem; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
+                        <i class="fa-solid fa-database" style="color: var(--primary);"></i> Veri Yedekleme &amp; PostgreSQL Aktarımı
+                    </h4>
+                    <p style="font-size: 0.8rem; color: var(--text-dim); margin-bottom: 1rem; line-height: 1.5;">
+                        Mevcut tarayıcı (localStorage) kayıtlarınızı hiçbir veri silmeden JSON dosyası olarak yedekleyebilir veya PostgreSQL sunucusuna güvenle aktarabilirsiniz.
+                    </p>
+                    <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center;">
+                        <button type="button" class="btn-nav" onclick="handleDownloadStorageBackup()" style="cursor: pointer; background: rgba(255,255,255,0.06);">
+                            <i class="fa-solid fa-download"></i> Verileri JSON Yedekle
+                        </button>
+                        <button type="button" class="btn-nav primary" onclick="handleMigrateStorageToDb()" style="cursor: pointer;">
+                            <i class="fa-solid fa-cloud-arrow-up"></i> Veritabanına Aktar
+                        </button>
+                        <span id="dbSyncStatusPill" style="font-size: 0.78rem; color: var(--text-dim);"></span>
+                    </div>
+                </div>
             </div>
         </section>
 
@@ -2390,6 +2409,7 @@
     </footer>
 
     <!-- Scriptler -->
+    <script src="js/api-client.js"></script>
     <script src="js/i18n.js"></script>
     <script src="js/mock-data.js"></script>
     <script src="js/auth.js"></script>
@@ -2403,6 +2423,9 @@
                 targetTheme = prefersDark ? "dark" : "light";
             }
             document.documentElement.setAttribute("data-theme", targetTheme);
+            if (typeof syncThemeAvatars === "function") {
+                syncThemeAvatars();
+            }
             const btn = document.getElementById("themeToggleBtn");
             if (btn) {
                 const isDark = (targetTheme === "dark");
@@ -2444,8 +2467,38 @@
             }
         }
 
-        function initProfile() {
-            const user = getLoggedInUser();
+        async function initProfile() {
+            const params = new URLSearchParams(window.location.search);
+            const inspectUserId = (params.get("userId") || "").trim();
+
+            if (window.RotaMotoApi && typeof window.RotaMotoApi.ready === "function") {
+                await window.RotaMotoApi.ready().catch(() => null);
+            }
+
+            let user = null;
+            let isAdminInspectView = false;
+
+            if (inspectUserId) {
+                if (window.RotaMotoApi && window.RotaMotoApi.isDbActive()) {
+                    const admRes = await window.RotaMotoApi.getAdminUser(inspectUserId);
+                    if (admRes && admRes.ok && admRes.data && admRes.data.user) {
+                        user = admRes.data.user;
+                        isAdminInspectView = true;
+                    } else if (admRes && admRes.status === 404) {
+                        showToast("Seçilen kullanıcı bulunamadı.", "error");
+                    }
+                } else if (typeof getAllUsers === "function") {
+                    const found = getAllUsers().find(u => String(u.id) === String(inspectUserId));
+                    if (found) {
+                        user = found;
+                        isAdminInspectView = true;
+                    }
+                }
+            }
+
+            if (!user) {
+                user = getLoggedInUser();
+            }
 
             if (!user) {
                 document.getElementById("authGateContainer").style.display = "block";
@@ -2466,6 +2519,9 @@
             renderProfileUserCrews(user);
             renderBadges(user);
             populateSettingsForm(user);
+            if (isAdminInspectView) {
+                showToast(`👁️ Yönetici önizleme modu: ${user.username}`, "info");
+            }
         }
 
         // ─── GARAJ VERİLERİNİ GARANTİLE (KAYIPSIZ ÇOKLU MOTOSİKLET MİMARİSİ) ───
@@ -2607,18 +2663,16 @@
             const catName = catMap[currentCat] || user.bikeCategoryName || "Naked / Streetfighter";
             document.getElementById("heroBikeCategory").textContent = catName;
 
-            // Avatar görseli (kullanıcının profil fotoğrafı veya kategoriye göre varsayılan görsel)
+            // Avatar görseli (kullanıcının kendi fotoğrafı yoksa temaya duyarlı boş profil silueti)
             const avatarImg = document.getElementById("heroAvatar");
-            if (user.avatar && user.avatar.trim()) {
+            if (typeof getUserAvatarSrc === "function") {
+                avatarImg.src = getUserAvatarSrc(user);
+            } else if (user.avatar && user.avatar.trim()) {
                 avatarImg.src = user.avatar;
-            } else if (currentCat === 'racing') {
-                avatarImg.src = "assets/img_racing_mountain.jpg";
-            } else if (currentCat === 'cross-enduro') {
-                avatarImg.src = "assets/img_cross_enduro.jpg";
-            } else if (currentCat === 'adventure') {
-                avatarImg.src = "assets/img_adventure_rain.jpg";
             } else {
-                avatarImg.src = "assets/img_naked_coast.jpg";
+                avatarImg.src = (document.documentElement.getAttribute("data-theme") === "light")
+                    ? "assets/icons/avatar-default-light.svg"
+                    : "assets/icons/avatar-default-dark.svg";
             }
 
             // XP İlerleme Çubuğu
@@ -3102,6 +3156,10 @@
             localStorage.setItem("rotamoto_current_user", JSON.stringify(user));
             updateRegisteredUsersCache(user);
 
+            if (window.RotaMotoApi && window.RotaMotoApi.isDbActive()) {
+                window.RotaMotoApi.activateBike(target.id).catch(() => {});
+            }
+
             // Tüm arayüzü sıfırdan yeniden çiz
             renderUserProfile(user);
             renderGarageSection(user);
@@ -3197,6 +3255,10 @@
 
             localStorage.setItem("rotamoto_current_user", JSON.stringify(user));
             updateRegisteredUsersCache(user);
+
+            if (window.RotaMotoApi && window.RotaMotoApi.isDbActive()) {
+                window.RotaMotoApi.deleteBike(bikeId).catch(() => {});
+            }
 
             renderUserProfile(user);
             renderGarageSection(user);
@@ -3419,6 +3481,9 @@
                     user.garage = bikeObj;
                     localStorage.setItem("rotamoto_current_user", JSON.stringify(user));
                     updateRegisteredUsersCache(user);
+                    if (window.RotaMotoApi && window.RotaMotoApi.isDbActive()) {
+                        window.RotaMotoApi.saveBike({ ...bikeObj, isActive: true }).catch(() => {});
+                    }
                     closeGarageEditModal();
                     renderUserProfile(user);
                     renderGarageSection(user);
@@ -3434,6 +3499,10 @@
 
             localStorage.setItem("rotamoto_current_user", JSON.stringify(user));
             updateRegisteredUsersCache(user);
+
+            if (window.RotaMotoApi && window.RotaMotoApi.isDbActive()) {
+                window.RotaMotoApi.saveBike({ ...bikeObj, isActive: true }).catch(() => {});
+            }
 
             closeGarageEditModal();
             renderUserProfile(user);
@@ -3826,16 +3895,14 @@
             // Profil fotoğrafı önizlemesi
             const avatarPreview = document.getElementById("setAvatarPreviewImg");
             if (avatarPreview) {
-                if (user.avatar && user.avatar.trim()) {
+                if (typeof getUserAvatarSrc === "function") {
+                    avatarPreview.src = getUserAvatarSrc(user);
+                } else if (user.avatar && user.avatar.trim()) {
                     avatarPreview.src = user.avatar;
-                } else if (currentCat === 'racing') {
-                    avatarPreview.src = "assets/img_racing_mountain.jpg";
-                } else if (currentCat === 'cross-enduro') {
-                    avatarPreview.src = "assets/img_cross_enduro.jpg";
-                } else if (currentCat === 'adventure') {
-                    avatarPreview.src = "assets/img_adventure_rain.jpg";
                 } else {
-                    avatarPreview.src = "assets/img_naked_coast.jpg";
+                    avatarPreview.src = (document.documentElement.getAttribute("data-theme") === "light")
+                        ? "assets/icons/avatar-default-light.svg"
+                        : "assets/icons/avatar-default-dark.svg";
                 }
             }
         }
@@ -3872,16 +3939,15 @@
         }
 
         function handleRemoveUserAvatar() {
-            pendingUserAvatarData = ""; // Boşalt (varsayılana dön)
+            pendingUserAvatarData = ""; // Boşalt (varsayılan siluete dön)
             const input = document.getElementById("setUserAvatarFile");
             if (input) input.value = "";
 
-            const user = getLoggedInUser() || {};
-            const currentCat = (user.garage && user.garage.category) ? user.garage.category : user.bikeCategory;
-            let defaultImg = "assets/img_naked_coast.jpg";
-            if (currentCat === 'racing') defaultImg = "assets/img_racing_mountain.jpg";
-            else if (currentCat === 'cross-enduro') defaultImg = "assets/img_cross_enduro.jpg";
-            else if (currentCat === 'adventure') defaultImg = "assets/img_adventure_rain.jpg";
+            const defaultImg = (typeof getDefaultAvatarSrc === "function")
+                ? getDefaultAvatarSrc()
+                : ((document.documentElement.getAttribute("data-theme") === "light")
+                    ? "assets/icons/avatar-default-light.svg"
+                    : "assets/icons/avatar-default-dark.svg");
 
             const previewEl = document.getElementById("setAvatarPreviewImg");
             if (previewEl) previewEl.src = defaultImg;
@@ -3954,6 +4020,45 @@
             document.querySelectorAll(".tab-section").forEach(s => s.classList.remove("active"));
             const target = document.getElementById("tab-" + tabId);
             if (target) target.classList.add("active");
+        }
+
+        function handleDownloadStorageBackup() {
+            if (!window.RotaMotoApi || typeof window.RotaMotoApi.exportLocalStorageBackup !== "function") {
+                showToast("Yedekleme modülü hazır değil.", "error");
+                return;
+            }
+            window.RotaMotoApi.exportLocalStorageBackup();
+            showToast("📦 Tüm tarayıcı verilerinizin JSON yedeği indirildi.", "success");
+        }
+
+        async function handleMigrateStorageToDb() {
+            const pill = document.getElementById("dbSyncStatusPill");
+            if (!window.RotaMotoApi) {
+                showToast("API istemcisi bulunamadı.", "error");
+                return;
+            }
+            const h = await window.RotaMotoApi.checkHealth(true);
+            if (!h.dbConnected) {
+                if (pill) pill.textContent = "PostgreSQL bağlı değil (.env gerekli).";
+                showToast("⚠️ PostgreSQL henüz bağlı değil. Önce veritabanını başlatın (.env).", "warning");
+                return;
+            }
+            if (pill) pill.textContent = "Aktarılıyor...";
+            const res = await window.RotaMotoApi.migrateLocalStorageToServer();
+            if (!res.ok) {
+                if (pill) pill.textContent = res.message || "Aktarım başarısız.";
+                showToast("❌ " + (res.message || "Aktarım yapılamadı."), "error");
+                return;
+            }
+            const s = res.summary || {};
+            const info = `${s.migratedBikes || 0} motor, ${s.migratedRoutes || 0} rota, ${s.migratedFavorites || 0} favori, ${s.migratedLogs || 0} sürüş aktarıldı.`;
+            if (pill) pill.textContent = "✅ " + info;
+            showToast("✅ Veriler güvenle PostgreSQL veritabanına aktarıldı (" + info + ")", "success");
+            const refreshed = getLoggedInUser();
+            if (refreshed) {
+                renderUserProfile(refreshed);
+                renderGarageSection(refreshed);
+            }
         }
 
         // ─── GATE LOGIN / REGISTER TAB SWITCH ───
@@ -4041,25 +4146,37 @@
         }
 
         // ─── DEMO GİRİŞ ───
-        function quickLoginDemo() {
+        async function quickLoginDemo() {
+            const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
+            if (typeof loginUser === "function") {
+                const res = await loginUser("can@rotamoto.com", "123");
+                if (res && res.success) {
+                    await initProfile();
+                    showToast(isEn ? `Logged in as ${res.user.username}!` : `${res.user.username} olarak oturum açıldı!`, "success");
+                    return;
+                }
+            }
             const users = (typeof getAllUsers === "function") ? getAllUsers() : [];
             const demo = users.find(u => u.id === "u_can_rider") || (typeof DEMO_USERS !== "undefined" && DEMO_USERS[0]);
             if (!demo) return;
             const cleanDemo = (typeof sanitizeSessionUser === "function") ? sanitizeSessionUser(demo) : { ...demo };
             localStorage.setItem("rotamoto_current_user", JSON.stringify(cleanDemo));
-            initProfile();
-            const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
+            await initProfile();
             showToast(isEn ? `Logged in as ${cleanDemo.username}!` : `${cleanDemo.username} olarak oturum açıldı!`, "success");
         }
 
         // ─── ÇIKIŞ YAP ───
         function handleLogout() {
             if (!confirm("Oturumunuzu kapatmak istediğinize emin misiniz?")) return;
-            localStorage.removeItem("rotamoto_current_user");
-            showToast("Oturum kapatıldı.", "info");
+            if (typeof logoutUser === "function") {
+                logoutUser();
+            } else {
+                localStorage.removeItem("rotamoto_current_user");
+                showToast("Oturum kapatıldı.", "info");
+            }
             setTimeout(() => {
                 window.location.href = "index.html";
-            }, 800);
+            }, 600);
         }
 
         // ─── TOAST BİLDİRİMİ ───

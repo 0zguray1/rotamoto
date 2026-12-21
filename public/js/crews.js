@@ -277,6 +277,9 @@ function joinCrewAction(crewId) {
 
   crew.members.push(newMember);
   saveStoredCrews(crews);
+  if (window.RotaMotoApi && window.RotaMotoApi.isDbActive()) {
+    window.RotaMotoApi.joinCrew(crewId).catch(() => {});
+  }
 
   // Update user's crew reference in localStorage
   user.crewId = crew.id;
@@ -310,6 +313,9 @@ function leaveCrewAction(crewId) {
 
   crew.members = crew.members.filter(m => m.email.toLowerCase() !== user.email.toLowerCase());
   saveStoredCrews(crews);
+  if (window.RotaMotoApi && window.RotaMotoApi.isDbActive()) {
+    window.RotaMotoApi.leaveCrew(crewId).catch(() => {});
+  }
 
   if (user.crewId === crewId) {
     delete user.crewId;
@@ -398,6 +404,14 @@ function handleCreateCrewSubmit(e) {
 
   crews.unshift(newCrew);
   saveStoredCrews(crews);
+  if (window.RotaMotoApi && window.RotaMotoApi.isDbActive()) {
+    window.RotaMotoApi.createCrew(newCrew).then((res) => {
+      if (res && res.ok && res.data && res.data.crew) {
+        newCrew.id = res.data.crew.id;
+        saveStoredCrews(crews);
+      }
+    }).catch(() => {});
+  }
 
   user.crewId = crewId;
   user.crewName = name;
@@ -465,6 +479,9 @@ function handleAddEventSubmit(e, crewId) {
   if (!crew.events) crew.events = [];
   crew.events.unshift(newEv);
   saveStoredCrews(crews);
+  if (window.RotaMotoApi && window.RotaMotoApi.isDbActive()) {
+    window.RotaMotoApi.addCrewEvent(crewId, newEv).catch(() => {});
+  }
 
   if (typeof showToast === 'function') {
     showToast(`Yeni ekip etkinliği planlandı! (${isPrivate ? '🔒 Şifreli Özel Sürüş' : '🌐 Herkese Açık'}) 🏁`, 'success');

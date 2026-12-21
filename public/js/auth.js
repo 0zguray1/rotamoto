@@ -327,6 +327,66 @@ async function loginUser(identifier, password) {
         };
     }
 
+    if (window.RotaMotoApi) {
+        await window.RotaMotoApi.checkHealth();
+        if (window.RotaMotoApi.isDbActive()) {
+            const apiRes = await window.RotaMotoApi.login(cleanId, cleanPass);
+            if (!apiRes.ok) {
+                // Eski (veritabanı öncesi) localStorage kullanıcısıysa şifreyi doğrulayıp PostgreSQL'e güvenle taşı
+                const localUsers = safeParseStorage("rotamoto_registered_users", []);
+                const localMatch = localUsers.find(u => u && u.email && u.email.toLowerCase() === cleanId);
+                if (localMatch && (await verifyPassword(cleanPass, localMatch))) {
+                    const regTry = await window.RotaMotoApi.register({
+                        firstName: localMatch.firstName || (localMatch.username || "RotaMoto").split(" ")[0],
+                        lastName: localMatch.lastName || (localMatch.username || "Rider").split(" ").slice(1).join(" ") || "Sürücüsü",
+                        username: localMatch.username || cleanId.split("@")[0],
+                        email: cleanId,
+                        password: cleanPass,
+                        passwordConfirm: cleanPass,
+                        bikeModel: localMatch.bikeModel || ""
+                    });
+                    if (regTry.ok && regTry.data && regTry.data.user) {
+                        const migBikes = Array.isArray(localMatch.bikes) ? localMatch.bikes : (localMatch.garage ? [localMatch.garage] : []);
+                        if (migBikes.length > 0) {
+                            await window.RotaMotoApi.request('/api/migrate-localstorage', {
+                                method: 'POST',
+                                body: {
+                                    bikes: migBikes,
+                                    activeBikeId: localMatch.activeBikeId || "",
+                                    customRoutes: safeParseStorage("rotamoto_custom_routes", []),
+                                    savedRoutes: safeParseStorage("rotamoto_saved_routes", []),
+                                    rideLogs: safeParseStorage("rotamoto_ride_logs", []),
+                                    supportTickets: safeParseStorage("rotamoto_support_tickets", [])
+                                }
+                            }).catch(() => {});
+                        }
+                        const meFresh = await window.RotaMotoApi.getMe();
+                        const finalUser = sanitizeSessionUser((meFresh.ok && meFresh.data && meFresh.data.user) || regTry.data.user);
+                        safeSetStorage("rotamoto_current_user", finalUser);
+                        if (typeof window.RotaMotoApi.syncSessionFromServer === "function") {
+                            window.RotaMotoApi.syncSessionFromServer().catch(() => {});
+                        }
+                        updateAuthUI();
+                        return { success: true, user: finalUser };
+                    }
+                }
+                return {
+                    success: false,
+                    code: apiRes.error || "INVALID_CREDENTIALS",
+                    email: (apiRes.data && apiRes.data.email) || cleanId,
+                    message: apiRes.message || (isEn ? "Invalid email address or password!" : "Geçersiz e-posta adresi veya şifre!")
+                };
+            }
+            const dbUser = sanitizeSessionUser(apiRes.data.user);
+            safeSetStorage("rotamoto_current_user", dbUser);
+            if (typeof window.RotaMotoApi.syncSessionFromServer === "function") {
+                window.RotaMotoApi.syncSessionFromServer().catch(() => {});
+            }
+            updateAuthUI();
+            return { success: true, user: dbUser };
+        }
+    }
+
     const users = getAllUsers();
     const found = users.find(u => u.email && u.email.toLowerCase() === cleanId);
 
@@ -396,6 +456,20 @@ async function recoverLegacyAccountPassword(identifier, newPassword, newPassword
         return { success: false, message: isEn ? "Passwords do not match." : "Şifreler eşleşmiyor!" };
     }
 
+    if (window.RotaMotoApi) {
+        await window.RotaMotoApi.checkHealth();
+        if (window.RotaMotoApi.isDbActive()) {
+            const apiRes = await window.RotaMotoApi.recoverLegacy(cleanId, newPassword);
+            if (!apiRes.ok) {
+                return { success: false, message: apiRes.message || (isEn ? "Recovery failed." : "Kurtarma başarısız oldu.") };
+            }
+            const dbUser = sanitizeSessionUser(apiRes.data.user);
+            safeSetStorage("rotamoto_current_user", dbUser);
+            updateAuthUI();
+            return { success: true, user: dbUser };
+        }
+    }
+
     const users = getAllUsers();
     const found = users.find(u => u.email && u.email.toLowerCase() === cleanId);
     if (!found) {
@@ -449,6 +523,25 @@ async function updateUserAccountSettings({ userId, username, email, bikeModel, b
         }
         if (newPassword !== newPasswordConfirm) {
             return { success: false, message: isEn ? "New passwords do not match!" : "Yeni şifreler eşleşmiyor!" };
+        }
+    }
+
+    if (window.RotaMotoApi) {
+        await window.RotaMotoApi.checkHealth();
+        if (window.RotaMotoApi.isDbActive()) {
+            const apiRes = await window.RotaMotoApi.updateProfileSettings({
+                username: cleanName,
+                email: cleanEmail,
+                avatar,
+                newPassword: newPassword || undefined
+            });
+            if (!apiRes.ok) {
+                return { success: false, message: apiRes.message || (isEn ? "Could not update settings." : "Ayarlar güncellenemedi.") };
+            }
+            const dbUser = sanitizeSessionUser(apiRes.data.user);
+            safeSetStorage("rotamoto_current_user", dbUser);
+            updateAuthUI();
+            return { success: true, user: dbUser };
         }
     }
 
@@ -532,6 +625,28 @@ async function registerUser(userData) {
         };
     }
 
+    if (window.RotaMotoApi) {
+        await window.RotaMotoApi.checkHealth();
+        if (window.RotaMotoApi.isDbActive()) {
+            const apiRes = await window.RotaMotoApi.register({
+                firstName,
+                lastName,
+                username,
+                email,
+                password,
+                passwordConfirm,
+                bikeModel: userData.bikeModel || ""
+            });
+            if (!apiRes.ok) {
+                return { success: false, message: apiRes.message || (isEn ? "Registration failed." : "Kayıt işlemi başarısız.") };
+            }
+            const dbUser = sanitizeSessionUser(apiRes.data.user);
+            safeSetStorage("rotamoto_current_user", dbUser);
+            updateAuthUI();
+            return { success: true, user: dbUser };
+        }
+    }
+
     const users = getAllUsers();
     const emailExists = users.some(u => u.email && u.email.toLowerCase() === email);
     if (emailExists) {
@@ -554,7 +669,7 @@ async function registerUser(userData) {
         bikeModel: userData.bikeModel || (isEn ? "Motorcycle Rider" : "Motosiklet Sürücüsü"),
         bikeCategory: "touring-chopper",
         bikeCategoryName: "🛵 Naked / Streetfighter",
-        avatar: "assets/img_naked_coast.jpg",
+        avatar: "",
         points: 0,
         badges: ["🏁 Yeni Sürücü"],
         bikes: [],
@@ -715,6 +830,9 @@ async function handleAuthRegister(e, form) {
 
 // Çıkış Yap Fonksiyonu
 function logoutUser() {
+    if (window.RotaMotoApi && window.RotaMotoApi.isDbActive()) {
+        window.RotaMotoApi.logout().catch(() => {});
+    }
     localStorage.removeItem("rotamoto_current_user");
     updateAuthUI();
     showToast("👋 Başarıyla çıkış yapıldı.", "info");
@@ -736,12 +854,17 @@ function getRiderRankInfo(points) {
 
 // Tüm Sürüş Loglarını Getir (ID ile tekrarsız birleşik liste)
 function getAllRideLogs() {
+    const dbLogs = Array.isArray(window.__rotamotoDbRideLogs) ? window.__rotamotoDbRideLogs : [];
     const customLogs = safeParseStorage("rotamoto_ride_logs", []);
     const logMap = new Map();
+    dbLogs.forEach((l, i) => {
+        if (!l || typeof l !== "object") return;
+        logMap.set(String(l.id || `db_log_${i}`), l);
+    });
     customLogs.forEach((l, i) => {
         if (!l || typeof l !== "object") return;
         const lid = String(l.id || `custom_log_${i}`);
-        logMap.set(lid, l);
+        if (!logMap.has(lid)) logMap.set(lid, l);
     });
     MOCK_RIDE_LOGS.forEach(l => {
         if (!logMap.has(String(l.id))) {
@@ -866,6 +989,16 @@ function saveRideLog(routeId, durationHours, durationMins, notes) {
         trackRouteMetric(cleanRouteId, "uses");
     }
 
+    if (window.RotaMotoApi && window.RotaMotoApi.isDbActive()) {
+        window.RotaMotoApi.createRideLog(newLog).then((apiRes) => {
+            if (apiRes && apiRes.ok && apiRes.data && apiRes.data.user) {
+                const synced = sanitizeSessionUser(apiRes.data.user);
+                safeSetStorage("rotamoto_current_user", synced);
+                updateAuthUI();
+            }
+        }).catch(() => {});
+    }
+
     updateAuthUI();
 
     const rankInfo = getRiderRankInfo(updatedUser.points);
@@ -881,15 +1014,35 @@ function saveRideLog(routeId, durationHours, durationMins, notes) {
     return { success: true, log: newLog, user: updatedUser };
 }
 
+const LEGACY_DEFAULT_AVATARS = new Set([
+    "assets/img_naked_coast.jpg",
+    "assets/img_racing_mountain.jpg",
+    "assets/img_cross_enduro.jpg",
+    "assets/img_adventure_rain.jpg"
+]);
+
+function getDefaultAvatarSrc() {
+    const theme = (typeof document !== "undefined" && document.documentElement.getAttribute("data-theme")) || "dark";
+    return theme === "light" ? "assets/icons/avatar-default-light.svg" : "assets/icons/avatar-default-dark.svg";
+}
+
 function getUserAvatarSrc(user) {
-    if (user && typeof user.avatar === "string" && user.avatar.trim() && user.avatar !== "null" && user.avatar !== "undefined") {
-        return user.avatar.trim();
+    if (user && typeof user.avatar === "string") {
+        const trimmed = user.avatar.trim();
+        const isLegacyMotorDefault = !user.isDemo && LEGACY_DEFAULT_AVATARS.has(trimmed);
+        if (trimmed && trimmed !== "null" && trimmed !== "undefined" && !trimmed.includes("avatar-default-") && !isLegacyMotorDefault) {
+            return trimmed;
+        }
     }
-    const cat = (user && user.bikeCategory) || "";
-    if (cat === "racing") return "assets/img_racing_mountain.jpg";
-    if (cat === "cross-enduro") return "assets/img_cross_enduro.jpg";
-    if (cat === "adventure") return "assets/img_adventure_rain.jpg";
-    return "assets/img_naked_coast.jpg";
+    return getDefaultAvatarSrc();
+}
+
+function syncThemeAvatars() {
+    if (typeof document === "undefined") return;
+    const defSrc = getDefaultAvatarSrc();
+    document.querySelectorAll('img[src*="avatar-default-"]').forEach((img) => {
+        img.src = defSrc;
+    });
 }
 
 // Header ve Auth UI Güncelleyici
@@ -906,7 +1059,7 @@ function updateAuthUI() {
         authActionsContainer.innerHTML = `
             <div class="user-profile-menu-wrapper" id="userProfileWrapper">
                 <button class="user-profile-btn" onclick="toggleProfileDropdown(event)" title="${user.username}" style="gap:0; padding: 4px;">
-                    <img src="${avatarSrc}" onerror="this.onerror=null; this.src='assets/img_naked_coast.jpg';" class="user-avatar-mini" alt="${user.username}" style="width:36px; height:36px; border-radius:50%; border:2px solid ${rankInfo.badgeColor}; object-fit:cover; display:block;" />
+                    <img src="${avatarSrc}" onerror="this.onerror=null; this.src=getDefaultAvatarSrc();" class="user-avatar-mini" alt="${user.username}" style="width:36px; height:36px; border-radius:50%; border:2px solid ${rankInfo.badgeColor}; object-fit:cover; display:block;" />
                     <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color: var(--text-muted); margin-left:5px;" aria-hidden="true"><path d="M3 4.5L6 7.5L9 4.5"/></svg>
                 </button>
 
@@ -1091,7 +1244,7 @@ function openProfileModal() {
 
     container.innerHTML = `
         <div class="profile-header-card">
-            <img src="${getUserAvatarSrc(user)}" onerror="this.onerror=null; this.src='assets/img_naked_coast.jpg';" class="profile-avatar-large" alt="${user.username}" />
+            <img src="${getUserAvatarSrc(user)}" onerror="this.onerror=null; this.src=getDefaultAvatarSrc();" class="profile-avatar-large" alt="${user.username}" />
             <div>
                 <h3 style="font-family:var(--font-heading); font-size:1.6rem; font-weight:800; color:var(--text-main);">${user.username}</h3>
                 <p style="color:var(--text-muted); font-size:0.9rem;"><i class="fa-solid fa-motorcycle" style="color:var(--primary);"></i> ${user.bikeModel} • ${user.bikeCategoryName}</p>
@@ -1147,7 +1300,7 @@ function openTopRidersModal() {
         return `
             <div class="top-rider-row ${idx === 0 ? 'rank-1' : ''}">
                 <div style="font-family:var(--font-heading); font-size:1.3rem; font-weight:900; width:36px; text-align:center;">${medalIcon}</div>
-                <img src="${getUserAvatarSrc(u)}" onerror="this.onerror=null; this.src='assets/img_naked_coast.jpg';" style="width:40px; height:40px; border-radius:50%; object-fit:cover; border:1px solid var(--border-glass);" />
+                <img src="${getUserAvatarSrc(u)}" onerror="this.onerror=null; this.src=getDefaultAvatarSrc();" style="width:40px; height:40px; border-radius:50%; object-fit:cover; border:1px solid var(--border-glass);" />
                 <div style="flex:1;">
                     <strong style="color:var(--text-main); font-size:0.95rem; display:block;">${u.username}</strong>
                     <small style="color:var(--text-muted); font-size:0.78rem;">${u.bikeModel}</small>

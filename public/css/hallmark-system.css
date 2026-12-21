@@ -190,8 +190,8 @@ h1, h2, h3, h4, .logo-text, .hero-title, .bike-tab-title, .route-card-title, .se
     top: calc(100% + 10px);
     left: 0;
     min-width: 245px;
-    background: #171C20;
-    border: 1px solid #30363B;
+    background: #1B1D20;
+    border: 1px solid #303438;
     border-radius: 12px;
     padding: 0.45rem;
     box-shadow: 0 18px 36px rgba(0, 0, 0, 0.55);
@@ -271,18 +271,71 @@ h1, h2, h3, h4, .logo-text, .hero-title, .bike-tab-title, .route-card-title, .se
 
 .lang-dropdown-ref {
     height: 34px !important;
-    padding: 0 0.6rem !important;
+    padding: 0 0.65rem !important;
     font-size: 0.78rem !important;
-    background: rgba(255, 255, 255, 0.04) !important;
-    border: 1px solid #30363B !important;
-    color: var(--text-secondary) !important;
+    background: transparent !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    color: #E4E6E8 !important;
     border-radius: 8px !important;
+}
+
+.lang-dropdown-ref:hover {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border-color: rgba(255, 255, 255, 0.24) !important;
 }
 
 [data-theme="light"] .lang-dropdown-ref {
     background: #F3F4F6 !important;
     border-color: #D8DEE4 !important;
     color: #1F2937 !important;
+}
+
+.lang-dropdown-menu,
+.user-dropdown-menu {
+    background: #1B1D20 !important;
+    border: 1px solid #303438 !important;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.58) !important;
+    backdrop-filter: none !important;
+}
+
+[data-theme="light"] .lang-dropdown-menu,
+[data-theme="light"] .user-dropdown-menu {
+    background: #FFFFFF !important;
+    border-color: #D8DEE4 !important;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12) !important;
+}
+
+.lang-dropdown-item {
+    color: #D4D7DD !important;
+}
+
+.lang-dropdown-item:hover {
+    background: rgba(255, 255, 255, 0.07) !important;
+    color: #FFFFFF !important;
+}
+
+.lang-dropdown-item.active {
+    background: rgba(255, 138, 0, 0.14) !important;
+    color: #FFFFFF !important;
+    font-weight: 600 !important;
+}
+
+[data-theme="light"] .lang-dropdown-item {
+    color: #374151 !important;
+}
+
+[data-theme="light"] .lang-dropdown-item:hover {
+    background: #F3F4F6 !important;
+    color: #111827 !important;
+}
+
+[data-theme="light"] .lang-dropdown-item.active {
+    background: rgba(255, 138, 0, 0.12) !important;
+    color: #111827 !important;
+}
+
+.lang-check {
+    color: #FF8A00 !important;
 }
 
 .theme-toggle-ref {
@@ -301,6 +354,27 @@ h1, h2, h3, h4, .logo-text, .hero-title, .bike-tab-title, .route-card-title, .se
 
 .theme-toggle-ref:hover {
     color: var(--primary) !important;
+}
+
+.header-actions-ref .user-profile-btn,
+.user-profile-btn {
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    border-radius: 999px !important;
+    padding: 3px 6px 3px 3px !important;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.header-actions-ref .user-profile-btn:hover,
+.user-profile-btn:hover {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+[data-theme="light"] .header-actions-ref .user-profile-btn:hover,
+[data-theme="light"] .user-profile-btn:hover {
+    background: rgba(15, 23, 42, 0.06) !important;
+    border-color: rgba(15, 23, 42, 0.12) !important;
 }
 
 [data-theme="light"] .theme-toggle-ref {
@@ -600,7 +674,8 @@ h1, h2, h3, h4, .logo-text, .hero-title, .bike-tab-title, .route-card-title, .se
     height: 100%;
     object-fit: cover;
     object-position: right center;
-    opacity: 0.28;
+    opacity: 1;
+    filter: none;
     z-index: 0;
     pointer-events: none;
     transition: transform 250ms ease, opacity 250ms ease;
@@ -608,7 +683,7 @@ h1, h2, h3, h4, .logo-text, .hero-title, .bike-tab-title, .route-card-title, .se
 
 .route-cat-card:hover .route-cat-bg {
     transform: scale(1.03);
-    opacity: 0.36;
+    opacity: 1;
 }
 
 [data-theme="light"] .route-cat-bg {
@@ -624,10 +699,21 @@ h1, h2, h3, h4, .logo-text, .hero-title, .bike-tab-title, .route-card-title, .se
 .route-cat-shade {
     position: absolute;
     inset: 0;
-    background: linear-gradient(90deg, rgba(13, 17, 20, 0.94) 18%, rgba(13, 17, 20, 0.56) 100%);
+    background: linear-gradient(
+        90deg,
+        rgba(20, 24, 28, 0.98) 0%,
+        rgba(20, 24, 28, 0.92) 25%,
+        rgba(20, 24, 28, 0.72) 50%,
+        rgba(20, 24, 28, 0.34) 75%,
+        rgba(20, 24, 28, 0.10) 100%
+    );
     z-index: 1;
     pointer-events: none;
     transition: opacity 250ms ease;
+}
+
+.route-cat-card:hover .route-cat-shade {
+    opacity: 0.88;
 }
 
 [data-theme="light"] .route-cat-shade {
@@ -669,6 +755,11 @@ h1, h2, h3, h4, .logo-text, .hero-title, .bike-tab-title, .route-card-title, .se
     font-size: 0.95rem;
     font-weight: 600;
     white-space: nowrap;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+}
+
+[data-theme="light"] .route-cat-label {
+    text-shadow: none;
 }
 
 /* =========================================================
@@ -1060,13 +1151,21 @@ h1, h2, h3, h4, .logo-text, .hero-title, .bike-tab-title, .route-card-title, .se
 }
 
 .footer {
-    background: var(--bg-card) !important;
-    border-top: 1px solid var(--border-glass) !important;
+    padding: 0 !important;
+    margin-top: 3.5rem !important;
+    background: #111417 !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
 }
 
 .footer-bottom {
-    border-top: 1px solid var(--border-glass) !important;
+    max-width: 1340px !important;
+    width: 100% !important;
+    margin: 0 auto !important;
+    padding: 1rem 1.5rem !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
     color: var(--text-dim) !important;
+    font-size: 0.82rem !important;
+    text-align: center !important;
 }
 
 /* =========================================================
@@ -1164,19 +1263,44 @@ table td {
     color: var(--text-main) !important;
 }
 
-/* Leaflet Dark & Light Theme Controls */
-[data-theme="dark"] .leaflet-control-layers,
-[data-theme="dark"] .leaflet-bar a {
-    background-color: #171C20;
-    color: #F4F4F5;
-    border-color: #30363B;
+/* MapLibre GL + OpenFreeMap Dark & Light Theme Controls */
+[data-theme="dark"] .maplibregl-ctrl-group,
+[data-theme="dark"] .rm-map-style-ctrl {
+    background-color: #1B1D20 !important;
+    color: #F4F4F5 !important;
+    border: 1px solid #303438 !important;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45) !important;
 }
 
-[data-theme="light"] .leaflet-control-layers,
-[data-theme="light"] .leaflet-bar a {
-    background-color: #FFFFFF;
+[data-theme="dark"] .maplibregl-ctrl-group button {
+    background-color: transparent !important;
+    color: #F4F4F5 !important;
+    border-bottom-color: #303438 !important;
+}
+
+[data-theme="dark"] .maplibregl-ctrl-group button:hover {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+[data-theme="dark"] .maplibregl-ctrl-icon {
+    filter: invert(0.92);
+}
+
+[data-theme="dark"] .rm-map-style-select option {
+    background: #1B1D20;
+    color: #F4F4F5;
+}
+
+[data-theme="light"] .maplibregl-ctrl-group,
+[data-theme="light"] .rm-map-style-ctrl {
+    background-color: #FFFFFF !important;
+    color: #111827 !important;
+    border: 1px solid #D8DEE4 !important;
+}
+
+[data-theme="light"] .rm-map-style-select option {
+    background: #FFFFFF;
     color: #111827;
-    border-color: #D8DEE4;
 }
 
 /* =========================================================
@@ -1817,35 +1941,54 @@ table td {
     border-radius: 10px;
 }
 
-/* Footer: same hairline system, orange only on hover */
+/* Footer: compact balanced grid & single hairline divider */
 .footer {
-    margin-top: 4rem;
-    background: #0A0D10 !important;
+    margin-top: 3.5rem !important;
+    padding: 0 !important;
+    background: #111417 !important;
 }
 
 [data-theme="light"] .footer {
     background: #FFFFFF !important;
+    border-top-color: #E2E6EB !important;
+}
+
+[data-theme="light"] .footer-bottom {
+    border-top-color: #E2E6EB !important;
 }
 
 .footer-container {
-    margin: 0 auto;
-    padding: 3rem 1.5rem 2rem;
+    margin: 0 auto !important;
+    padding: 2.2rem 1.5rem 1.65rem !important;
+    display: grid !important;
+    grid-template-columns: 1.45fr 1fr 1fr 1.15fr !important;
+    gap: 2rem !important;
+    border-bottom: none !important;
+}
+
+.footer-col {
+    min-width: 0 !important;
 }
 
 .footer-col h4 {
     font-family: var(--font-heading);
-    font-size: 0.95rem;
+    font-size: 0.92rem;
     font-weight: 700;
     color: var(--text-main);
+    margin-bottom: 0.75rem !important;
 }
 
 .footer-col h4 i {
     display: none;
 }
 
+.footer-links {
+    gap: 0.42rem !important;
+}
+
 .footer-links a {
     color: var(--text-muted);
-    font-size: 0.88rem;
+    font-size: 0.84rem;
     transition: color 0.2s ease;
 }
 
@@ -1855,6 +1998,7 @@ table td {
 
 .footer-links a:hover {
     color: #FF8A00;
+    transform: none !important;
 }
 
 .footer-col .btn-secondary {
@@ -1864,6 +2008,20 @@ table td {
 
 .footer-col .btn-secondary i {
     color: var(--text-secondary) !important;
+}
+
+@media (max-width: 960px) {
+    .footer-container {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 1.5rem !important;
+    }
+}
+
+@media (max-width: 580px) {
+    .footer-container {
+        grid-template-columns: 1fr !important;
+        gap: 1.35rem !important;
+    }
 }
 
 /* Responsive for the continuation sections */
@@ -2666,6 +2824,11 @@ table td {
     border: 1px solid var(--border-glass) !important;
     border-radius: 14px !important;
     box-shadow: none !important;
+}
+
+#admin-panel .stat-card::before {
+    display: none !important;
+    content: none !important;
 }
 
 #admin-panel .table-wrap,
