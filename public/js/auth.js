@@ -2,63 +2,113 @@
  * RotaMoto - Üyelik, Sürücü Profili, Sürüş Süresi Kaydetme & Puanlama Sistemi (Gamification)
  */
 
-// Varsayılan Demo Sürücüler
+// Güvenli LocalStorage Okuma / Yazma Yardımcıları
+function safeParseStorage(key, fallback) {
+    try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(fallback) && !Array.isArray(parsed)) return fallback;
+        if (fallback && typeof fallback === "object" && !Array.isArray(fallback) && (typeof parsed !== "object" || parsed === null || Array.isArray(parsed))) {
+            return fallback;
+        }
+        return parsed;
+    } catch (e) {
+        console.warn("Storage parse warning for key:", key, e);
+        return fallback;
+    }
+}
+
+function safeSetStorage(key, value) {
+    try {
+        localStorage.setItem(key, JSON.stringify(value));
+        return { ok: true };
+    } catch (e) {
+        console.error("Storage write failed for key:", key, e);
+        return { ok: false, error: e };
+    }
+}
+
+// Tek Kaynak: Seviye Eşikleri & Kulüp Rozetleri (auth.js, profile.html, admin.html ortak)
+const RIDER_RANK_THRESHOLDS = [
+    { minPoints: 1200, nextThreshold: 2500, level: 4, titleTr: "🏆 Pist & Dağ Efsanesi", titleEn: "🏆 Legendary Apex Master", badgeColor: "#ff2a00", icon: "fa-trophy" },
+    { minPoints: 650, nextThreshold: 1200, level: 3, titleTr: "🏎️ Apex Ustası", titleEn: "🏎️ Apex Master", badgeColor: "#ff6b00", icon: "fa-gauge-high" },
+    { minPoints: 250, nextThreshold: 650, level: 2, titleTr: "🛵 Viraj Avcısı", titleEn: "🛵 Curve Hunter", badgeColor: "#00b0ff", icon: "fa-compass" },
+    { minPoints: 0, nextThreshold: 250, level: 1, titleTr: "🔰 Çaylak Sürücü", titleEn: "🔰 Rookie Rider", badgeColor: "#00e676", icon: "fa-motorcycle" }
+];
+
+const ALL_CLUB_BADGES = [
+    { id: "b_rookie", name: "🏁 Yeni Sürücü", nameEn: "🏁 Rookie Rider", desc: "RotaMoto sürücü kulübüne ilk adımı attınız.", descEn: "You took your first step into the RotaMoto rider club.", icon: "fa-flag-checkered", minPoints: 0 },
+    { id: "b_curves", name: "🛵 Viraj Avcısı", nameEn: "🛵 Curve Hunter", desc: "250+ XP kazanarak keskin viraj serilerini tamamladınız.", descEn: "Earned 250+ XP by completing sharp twisty routes.", icon: "fa-compass", minPoints: 250 },
+    { id: "b_cafe", name: "☕ Mola Üstadı", nameEn: "☕ Pitstop Master", desc: "Rotalardaki motorcu kahveleri ve dinlenme duraklarını keşfettiniz.", descEn: "Discovered biker cafes and rest stops along the routes.", icon: "fa-mug-hot", minPoints: 400 },
+    { id: "b_apex", name: "🏎️ Apex Ustası", nameEn: "🏎️ Apex Master", desc: "650+ XP ile viraj çizgilerini pist hassasiyetinde aldınız.", descEn: "Carved corners with track precision at 650+ XP.", icon: "fa-gauge-high", minPoints: 650 },
+    { id: "b_master", name: "🏆 Pist Efsanesi", nameEn: "🏆 Track Legend", desc: "1000+ XP ile liderlik tablosunun zirvesine yükseldiniz.", descEn: "Reached the top of the leaderboard with 1000+ XP.", icon: "fa-trophy", minPoints: 1000 },
+    { id: "b_offroad", name: "🏔️ Dağ & Off-Road", nameEn: "🏔️ Mountain & Off-Road", desc: "Toprak, çamur ve dağ geçitlerinde pes etmeden sürdünüz.", descEn: "Conquered dirt, mud, and mountain passes without stopping.", icon: "fa-mountain", minPoints: 500 },
+    { id: "b_night", name: "🌙 Gece Sürüşü", nameEn: "🌙 Night Rider", desc: "Güneş battıktan sonra sahil ve dağ yollarında kilometre yaptınız.", descEn: "Logged miles on coastal and mountain roads after sunset.", icon: "fa-moon", minPoints: 300 },
+    { id: "b_veteran", name: "⭐ 10+ Rota Fatihi", nameEn: "⭐ 10+ Route Conqueror", desc: "Platformdaki en az 10 farklı virajlı rotayı başarıyla bitirdiniz.", descEn: "Successfully completed at least 10 different twisty routes.", icon: "fa-star", minPoints: 1200 }
+];
+
+// Varsayılan Demo Sürücüler (Düz metin şifre tutulmaz; yalnızca SHA-256 hash)
 const DEMO_USERS = [
     {
         id: "u_can_rider",
         username: "Can 'Rider' Yılmaz",
         email: "can@rotamoto.com",
-        password: "123",
         passwordHash: "a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3",
         bikeModel: "Yamaha MT-07",
         bikeCategory: "touring-chopper",
         bikeCategoryName: "🛵 Naked / Streetfighter",
-        avatar: "assets/naked_bike.jpg",
+        avatar: "assets/img_naked_coast.jpg",
         points: 840,
-        badges: ["⚡ En Hızlı Tur", "☕ Mola Üstadı", "🏁 5 Rota Tamamlandı"],
-        joinedDate: "15 Ocak 2026"
+        badges: ["🏁 Yeni Sürücü", "🛵 Viraj Avcısı", "☕ Mola Üstadı", "🏎️ Apex Ustası"],
+        joinedDate: "15 Ocak 2026",
+        status: "active",
+        isDemo: true
     },
     {
         id: "u_kaan_apex",
         username: "Kaan 'Apex' Yılmaz",
         email: "kaan@rotamoto.com",
-        password: "123",
         passwordHash: "a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3",
         bikeModel: "Yamaha R1M",
         bikeCategory: "racing",
         bikeCategoryName: "🏎️ Racing / Supersport",
-        avatar: "assets/racing_bike.jpg",
+        avatar: "assets/img_racing_mountain.jpg",
         points: 1350,
-        badges: ["🏆 Pist Efsanesi", "⚡ Uçmakdere Rekortmeni", "🔥 10 Rota Tamamlandı"],
-        joinedDate: "10 Şubat 2026"
+        badges: ["🏁 Yeni Sürücü", "🏆 Pist Efsanesi", "⭐ 10+ Rota Fatihi"],
+        joinedDate: "10 Şubat 2026",
+        status: "active",
+        isDemo: true
     },
     {
         id: "u_selin_vlog",
         username: "Selin Motovlog",
         email: "selin@rotamoto.com",
-        password: "123",
         passwordHash: "a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3",
         bikeModel: "Kawasaki Z900",
         bikeCategory: "touring-chopper",
         bikeCategoryName: "🛵 Naked / Streetfighter",
-        avatar: "assets/naked_bike.jpg",
+        avatar: "assets/img_naked_coast.jpg",
         points: 620,
-        badges: ["🎥 Motovlog Yıldızı", "☕ Mola Üstadı"],
-        joinedDate: "01 Mart 2026"
+        badges: ["🏁 Yeni Sürücü", "🛵 Viraj Avcısı", "☕ Mola Üstadı"],
+        joinedDate: "01 Mart 2026",
+        status: "active",
+        isDemo: true
     },
     {
         id: "u_tarkan_dirt",
         username: "Tarkan 'Dirt' Eren",
         email: "tarkan@rotamoto.com",
-        password: "123",
         passwordHash: "a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3",
         bikeModel: "KTM 300 EXC",
         bikeCategory: "cross-enduro",
         bikeCategoryName: "🏔️ Cross / Enduro",
-        avatar: "assets/cross_bike.jpg",
+        avatar: "assets/img_cross_enduro.jpg",
         points: 980,
-        badges: ["🏔️ Dağ Keşifi", "⚡ Off-Road Kralı"],
-        joinedDate: "20 Şubat 2026"
+        badges: ["🏁 Yeni Sürücü", "🏔️ Dağ & Off-Road", "🏎️ Apex Ustası"],
+        joinedDate: "20 Şubat 2026",
+        status: "active",
+        isDemo: true
     }
 ];
 
@@ -114,32 +164,43 @@ const MOCK_RIDE_LOGS = [
     }
 ];
 
-// Mevcut Giriş Yapmış Kullanıcıyı Getir
-function getCurrentUser() {
-    const storedUser = localStorage.getItem("rotamoto_current_user");
-    if (storedUser) {
-        try {
-            return JSON.parse(storedUser);
-        } catch (e) {
-            console.error("User parse error:", e);
-        }
-    }
-    // İlk girişte varsayılan demo kullanıcıyı aktif yap
-    const defaultUser = DEMO_USERS[0];
-    localStorage.setItem("rotamoto_current_user", JSON.stringify(defaultUser));
-    return defaultUser;
+function sanitizeSessionUser(u) {
+    if (!u || typeof u !== "object") return null;
+    const clean = { ...u };
+    delete clean.password;
+    delete clean.passwordHash;
+    clean.id = String(clean.id || "");
+    clean.points = Number.isFinite(Number(clean.points)) ? Number(clean.points) : 0;
+    clean.badges = Array.isArray(clean.badges) ? clean.badges : [];
+    clean.status = clean.status || "active";
+    return clean;
 }
 
-// Tüm Kayıtlı Kullanıcıları Getir
+// Mevcut Giriş Yapmış Kullanıcıyı Getir
+function getCurrentUser() {
+    const parsed = safeParseStorage("rotamoto_current_user", null);
+    if (!parsed || typeof parsed !== "object") return null;
+    parsed.points = Number.isFinite(Number(parsed.points)) ? Number(parsed.points) : 0;
+    parsed.badges = Array.isArray(parsed.badges) ? parsed.badges : [];
+    parsed.status = parsed.status || "active";
+    if (parsed.status !== "active") {
+        localStorage.removeItem("rotamoto_current_user");
+        return null;
+    }
+    return parsed;
+}
+
+// Tüm Kayıtlı Kullanıcıları Getir (ID ile eşleştirme)
 function getAllUsers() {
-    const stored = localStorage.getItem("rotamoto_registered_users");
-    let users = stored ? JSON.parse(stored) : [];
-    
-    // DEMO kullanıcıları ile birleştir (tekrarsız)
+    const users = safeParseStorage("rotamoto_registered_users", []);
     const userMap = new Map();
-    DEMO_USERS.forEach(u => userMap.set(u.id, u));
-    users.forEach(u => userMap.set(u.id, u));
-    
+    DEMO_USERS.forEach(u => userMap.set(String(u.id), { ...u }));
+    users.forEach(u => {
+        if (!u || typeof u !== "object") return;
+        const uid = String(u.id || ("u_" + (u.email || u.username || Date.now())));
+        const prev = userMap.get(uid) || {};
+        userMap.set(uid, { ...prev, ...u, id: uid, isDemo: prev.isDemo === true });
+    });
     return Array.from(userMap.values());
 }
 
@@ -252,57 +313,222 @@ function togglePasswordVisibility(inputId, btnEl) {
     }
 }
 
-// Giriş Yap Fonksiyonu (İsim veya E-posta + Şifre)
+// Giriş Yap Fonksiyonu (E-posta + Şifre + Durum + Eski Hesap Kurtarma Kontrolü)
 async function loginUser(identifier, password) {
     const cleanId = (identifier || "").trim().toLowerCase();
     const cleanPass = password || "";
+    const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
 
     if (!cleanId || !cleanPass) {
         return {
             success: false,
-            message: currentLang === 'en' ? 'Please enter your username and password!' : 'Lütfen sürücü adı ve şifrenizi giriniz!'
+            code: "MISSING_FIELDS",
+            message: isEn ? "Please enter your email and password!" : "Lütfen e-posta adresinizi ve şifrenizi giriniz!"
         };
     }
 
     const users = getAllUsers();
-    // İsim (kullanıcı adı) veya e-posta ile giriş desteği
-    const found = users.find(u => 
-        (u.username && u.username.toLowerCase() === cleanId) || 
-        (u.email && u.email.toLowerCase() === cleanId)
-    );
-    
-    if (found) {
-        const isMatch = await verifyPassword(cleanPass, found);
-        if (isMatch) {
-            localStorage.setItem("rotamoto_current_user", JSON.stringify(found));
-            updateAuthUI();
-            return { success: true, user: found };
-        }
-    }
+    const found = users.find(u => u.email && u.email.toLowerCase() === cleanId);
 
-    return {
-        success: false,
-        message: currentLang === 'en' ? 'Invalid rider name or password!' : 'Geçersiz sürücü adı veya şifre!'
-    };
-}
-
-// Kayıt Ol Fonksiyonu (Mail + İsim + Şifre)
-async function registerUser(userData) {
-    const email = (userData.email || "").trim().toLowerCase();
-    const username = (userData.username || "").trim();
-    const password = userData.password || "";
-
-    if (!email || !username || !password) {
+    if (!found) {
         return {
             success: false,
-            message: currentLang === 'en' ? 'Please provide email, name, and password!' : 'Lütfen e-posta, isim ve şifre alanlarını eksiksiz doldurunuz!'
+            code: "INVALID_CREDENTIALS",
+            message: isEn ? "Invalid email address or password!" : "Geçersiz e-posta adresi veya şifre!"
         };
     }
 
-    if (password.length < 3) {
+    if (found.status && found.status !== "active") {
         return {
             success: false,
-            message: currentLang === 'en' ? 'Password must be at least 3 characters!' : 'Şifreniz en az 3 karakter olmalıdır!'
+            code: "ACCOUNT_DISABLED",
+            message: isEn ? "This account is suspended or inactive. Please contact an administrator." : "Bu hesap askıya alınmış veya pasif durumda. Lütfen yönetici ile iletişime geçin."
+        };
+    }
+
+    // Eski / eksik kimlik bilgisi olan hesap: şifre olmadan girişe izin verme, kurtarma sürecine yönlendir
+    if (!found.passwordHash && !found.password) {
+        return {
+            success: false,
+            code: "LEGACY_RECOVERY_REQUIRED",
+            userId: String(found.id),
+            email: found.email,
+            message: isEn
+                ? "This legacy account has no password set yet. Please set a new password to recover access."
+                : "Bu eski hesapta henüz şifre tanımlı değil. Devam etmek için güvenli şifre kurtarma adımıyla yeni şifre belirleyin."
+        };
+    }
+
+    const isMatch = await verifyPassword(cleanPass, found);
+    if (!isMatch) {
+        return {
+            success: false,
+            code: "INVALID_CREDENTIALS",
+            message: isEn ? "Invalid email address or password!" : "Geçersiz e-posta adresi veya şifre!"
+        };
+    }
+
+    const sessionUser = sanitizeSessionUser(found);
+    const savedRes = safeSetStorage("rotamoto_current_user", sessionUser);
+    if (!savedRes.ok) {
+        return {
+            success: false,
+            code: "STORAGE_ERROR",
+            message: isEn ? "Could not save session to browser storage." : "Oturum bilgisi tarayıcıya kaydedilemedi."
+        };
+    }
+    updateAuthUI();
+    return { success: true, user: sessionUser };
+}
+
+// Eski eksik kimlik bilgisi olan hesaplar için güvenli şifre belirleme / kurtarma
+async function recoverLegacyAccountPassword(identifier, newPassword, newPasswordConfirm) {
+    const cleanId = (identifier || "").trim().toLowerCase();
+    const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
+
+    if (!cleanId) {
+        return { success: false, message: isEn ? "Email is required." : "E-posta adresi gereklidir." };
+    }
+    if (!newPassword || newPassword.length < 6) {
+        return { success: false, message: isEn ? "Password must be at least 6 characters." : "Yeni şifre en az 6 karakter olmalıdır." };
+    }
+    if (newPassword !== newPasswordConfirm) {
+        return { success: false, message: isEn ? "Passwords do not match." : "Şifreler eşleşmiyor!" };
+    }
+
+    const users = getAllUsers();
+    const found = users.find(u => u.email && u.email.toLowerCase() === cleanId);
+    if (!found) {
+        return { success: false, message: isEn ? "Account not found." : "Hesap bulunamadı." };
+    }
+    if (found.status && found.status !== "active") {
+        return { success: false, message: isEn ? "Account is inactive." : "Hesap pasif durumda." };
+    }
+    if (found.passwordHash || found.password) {
+        return { success: false, message: isEn ? "This account already has a password configured." : "Bu hesapta zaten tanımlı bir şifre bulunuyor." };
+    }
+
+    const newHash = await hashPassword(newPassword);
+    const regUsers = safeParseStorage("rotamoto_registered_users", []);
+    const idx = regUsers.findIndex(u => String(u.id) === String(found.id));
+    const updatedRecord = { ...found, id: String(found.id), passwordHash: newHash, status: found.status || "active" };
+    delete updatedRecord.password;
+
+    if (idx !== -1) {
+        regUsers[idx] = updatedRecord;
+    } else {
+        regUsers.push(updatedRecord);
+    }
+
+    const regSave = safeSetStorage("rotamoto_registered_users", regUsers);
+    if (!regSave.ok) {
+        return { success: false, message: isEn ? "Browser storage is full." : "Tarayıcı depolama alanı dolu." };
+    }
+
+    const sessionUser = sanitizeSessionUser(updatedRecord);
+    safeSetStorage("rotamoto_current_user", sessionUser);
+    updateAuthUI();
+    return { success: true, user: sessionUser };
+}
+
+// Ortak Hesap & Profil Bilgisi + Şifre Güncelleme (ID tabanlı + E-posta çakışma korumalı)
+async function updateUserAccountSettings({ userId, username, email, bikeModel, bikeCategory, avatar, newPassword, newPasswordConfirm }) {
+    const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
+    const cleanName = (username || "").trim();
+    const cleanEmail = (email || "").trim().toLowerCase();
+
+    if (!userId) {
+        return { success: false, message: isEn ? "User ID missing." : "Kullanıcı ID bulunamadı." };
+    }
+    if (!cleanName || !cleanEmail) {
+        return { success: false, message: isEn ? "Name and email are required." : "Ad ve e-posta alanları zorunludur." };
+    }
+    if (newPassword) {
+        if (newPassword.length < 6) {
+            return { success: false, message: isEn ? "New password must be at least 6 characters!" : "Yeni şifre en az 6 karakter olmalıdır!" };
+        }
+        if (newPassword !== newPasswordConfirm) {
+            return { success: false, message: isEn ? "New passwords do not match!" : "Yeni şifreler eşleşmiyor!" };
+        }
+    }
+
+    const allUsers = getAllUsers();
+    const duplicateEmail = allUsers.find(u => String(u.id) !== String(userId) && u.email && u.email.toLowerCase() === cleanEmail);
+    if (duplicateEmail) {
+        return { success: false, message: isEn ? "This email is already in use by another account!" : "Bu e-posta adresi başka bir hesap tarafından kullanılıyor!" };
+    }
+
+    const currentSession = getCurrentUser() || {};
+    const existingRecord = allUsers.find(u => String(u.id) === String(userId)) || currentSession;
+
+    let updatedRecord = {
+        ...existingRecord,
+        ...currentSession,
+        id: String(userId),
+        username: cleanName,
+        email: cleanEmail,
+        status: existingRecord.status || currentSession.status || "active"
+    };
+    if (bikeModel !== undefined) updatedRecord.bikeModel = bikeModel;
+    if (bikeCategory !== undefined) updatedRecord.bikeCategory = bikeCategory;
+    if (avatar !== undefined && avatar !== null) updatedRecord.avatar = avatar;
+
+    if (newPassword) {
+        updatedRecord.passwordHash = await hashPassword(newPassword);
+        delete updatedRecord.password;
+    }
+
+    const regUsers = safeParseStorage("rotamoto_registered_users", []);
+    const idx = regUsers.findIndex(u => String(u.id) === String(userId));
+    if (idx !== -1) {
+        regUsers[idx] = { ...regUsers[idx], ...updatedRecord };
+    } else {
+        regUsers.push(updatedRecord);
+    }
+
+    const regRes = safeSetStorage("rotamoto_registered_users", regUsers);
+    if (!regRes.ok) {
+        return { success: false, message: isEn ? "Could not save changes (storage full)." : "Değişiklikler kaydedilemedi (depolama dolu)." };
+    }
+
+    const sessionUser = sanitizeSessionUser(updatedRecord);
+    const curRes = safeSetStorage("rotamoto_current_user", sessionUser);
+    if (!curRes.ok) {
+        return { success: false, message: isEn ? "Could not update session (storage full)." : "Oturum güncellenemedi (depolama dolu)." };
+    }
+
+    updateAuthUI();
+    return { success: true, user: sessionUser };
+}
+
+// Kayıt Ol Fonksiyonu (Ad + Soyad + Mail + Şifre + Şifre Onayı)
+async function registerUser(userData) {
+    const email = (userData.email || "").trim().toLowerCase();
+    const firstName = (userData.firstName || "").trim();
+    const lastName = (userData.lastName || "").trim();
+    const username = firstName && lastName ? `${firstName} ${lastName}` : (userData.username || "").trim();
+    const password = userData.password || "";
+    const passwordConfirm = userData.passwordConfirm || "";
+    const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
+
+    if (!email || !firstName || !lastName || !password) {
+        return {
+            success: false,
+            message: isEn ? "Please fill in all required fields!" : "Lütfen tüm alanları eksiksiz doldurunuz!"
+        };
+    }
+
+    if (password.length < 6) {
+        return {
+            success: false,
+            message: isEn ? "Password must be at least 6 characters!" : "Şifreniz en az 6 karakter olmalıdır!"
+        };
+    }
+
+    if (password !== passwordConfirm) {
+        return {
+            success: false,
+            message: isEn ? "Passwords do not match!" : "Şifreler eşleşmiyor! Lütfen tekrar kontrol edin."
         };
     }
 
@@ -311,67 +537,79 @@ async function registerUser(userData) {
     if (emailExists) {
         return {
             success: false,
-            message: currentLang === 'en' ? 'An account with this email already exists!' : 'Bu e-posta adresiyle zaten bir hesap mevcut!'
+            message: isEn ? "An account with this email already exists!" : "Bu e-posta adresiyle zaten bir hesap mevcut!"
         };
     }
 
-    const nameExists = users.some(u => u.username && u.username.toLowerCase() === username.toLowerCase());
-    if (nameExists) {
-        return {
-            success: false,
-            message: currentLang === 'en' ? 'This rider name is already taken! Please choose another.' : 'Bu sürücü adı zaten kullanılıyor! Lütfen başka bir isim seçiniz.'
-        };
-    }
-
-    // Şifreyi SHA-256 hash yasasına göre güvenle hashle
+    // Şifreyi SHA-256 ile hashle
     const passwordHash = await hashPassword(password);
 
     const newUser = {
-        id: "u_rider_" + Date.now(),
+        id: "u_rider_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        firstName: firstName,
+        lastName: lastName,
         username: username,
         email: email,
-        passwordHash: passwordHash, // Düz metin şifre saklanmaz
-        bikeModel: userData.bikeModel || "Motosiklet Sürücüsü",
+        passwordHash: passwordHash,
+        bikeModel: userData.bikeModel || (isEn ? "Motorcycle Rider" : "Motosiklet Sürücüsü"),
         bikeCategory: "touring-chopper",
         bikeCategoryName: "🛵 Naked / Streetfighter",
-        avatar: "assets/naked_bike.jpg",
-        points: 100, // Hoşgeldin bonusu
+        avatar: "assets/img_naked_coast.jpg",
+        points: 0,
         badges: ["🏁 Yeni Sürücü"],
-        joinedDate: new Date().toLocaleDateString(currentLang === 'en' ? 'en-US' : 'tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })
+        bikes: [],
+        activeBikeId: "",
+        joinedDate: new Date().toLocaleDateString(isEn ? 'en-US' : 'tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }),
+        status: "active"
     };
 
-    const stored = localStorage.getItem("rotamoto_registered_users");
-    let regUsers = stored ? JSON.parse(stored) : [];
+    const regUsers = safeParseStorage("rotamoto_registered_users", []);
     regUsers.push(newUser);
-    localStorage.setItem("rotamoto_registered_users", JSON.stringify(regUsers));
-    
-    // Oturum aç ve UI güncelle
-    localStorage.setItem("rotamoto_current_user", JSON.stringify(newUser));
+    const saveReg = safeSetStorage("rotamoto_registered_users", regUsers);
+    if (!saveReg.ok) {
+        return {
+            success: false,
+            message: isEn ? "Could not create account (browser storage full)." : "Hesap oluşturulamadı (tarayıcı depolama alanı dolu)."
+        };
+    }
+
+    const sessionUser = sanitizeSessionUser(newUser);
+    safeSetStorage("rotamoto_current_user", sessionUser);
     updateAuthUI();
 
-    return { success: true, user: newUser };
+    return { success: true, user: sessionUser };
 }
 
 // Form Submit Handlerları
 async function handleAuthLogin(e, form) {
     e.preventDefault();
-    const identifier = form.identifier ? form.identifier.value : (form.username ? form.username.value : form.email.value);
+    const identifier = form.identifier ? form.identifier.value : (form.email ? form.email.value : "");
     const password = form.password.value;
+    const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
     
     const submitBtn = form.querySelector("button[type='submit']");
     const originalBtn = submitBtn ? submitBtn.innerHTML : "";
     if (submitBtn) {
         submitBtn.disabled = true;
-        submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${currentLang === 'en' ? 'Signing in...' : 'Giriş yapılıyor...'}`;
+        submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${isEn ? 'Signing in...' : 'Giriş yapılıyor...'}`;
     }
 
     try {
         const res = await loginUser(identifier, password);
         if (!res.success) {
-            alert(res.message);
+            if (res.code === "LEGACY_RECOVERY_REQUIRED" && typeof promptLegacyAccountRecovery === "function") {
+                showAuthError(res.message);
+                await promptLegacyAccountRecovery(res.email);
+            } else {
+                showAuthError(res.message);
+            }
         } else {
             closeAuthModal();
             form.reset();
+            showToast(isEn ? `✅ Welcome, ${res.user.username}! Redirecting to your profile...` : `✅ Hoş geldiniz, ${res.user.username}! Profilinize yönlendiriliyorsunuz...`, "success");
+            setTimeout(() => {
+                window.location.href = "profile.html";
+            }, 500);
         }
     } finally {
         if (submitBtn) {
@@ -381,29 +619,91 @@ async function handleAuthLogin(e, form) {
     }
 }
 
+async function promptLegacyAccountRecovery(email) {
+    const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
+    const newPass = window.prompt(
+        isEn
+            ? `Recovery for ${email}: Enter a new password (min 6 chars):`
+            : `${email} hesabı için güvenli kurtarma: Yeni şifrenizi girin (en az 6 karakter):`
+    );
+    if (!newPass) return;
+    const confirmPass = window.prompt(isEn ? "Confirm new password:" : "Yeni şifreyi tekrar girin:");
+    if (confirmPass === null) return;
+    const recRes = await recoverLegacyAccountPassword(email, newPass, confirmPass);
+    if (recRes.success) {
+        closeAuthModal();
+        showToast(isEn ? "✅ Password set and logged in!" : "✅ Şifreniz tanımlandı ve oturum açıldı!", "success");
+        setTimeout(() => { window.location.href = "profile.html"; }, 400);
+    } else {
+        showAuthError(recRes.message);
+    }
+}
+
+// Auth hata mesajı göster (modal içinde)
+function showAuthError(msg) {
+    let errEl = document.getElementById("authErrorMsg");
+    if (!errEl) {
+        errEl = document.createElement("div");
+        errEl.id = "authErrorMsg";
+        errEl.style.cssText = "background:rgba(213,0,0,0.12);border:1px solid rgba(213,0,0,0.35);color:#ff5252;padding:0.6rem 0.9rem;border-radius:8px;font-size:0.84rem;margin-bottom:0.8rem;display:flex;align-items:center;gap:0.5rem;";
+        const authContainer = document.querySelector("#authModalBackdrop .modal-container");
+        const tabs = document.getElementById("tabLoginBtn")?.closest(".auth-tabs");
+        if (tabs && authContainer) authContainer.insertBefore(errEl, tabs.nextSibling);
+        else if (authContainer) authContainer.prepend(errEl);
+    }
+    errEl.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> ${msg}`;
+    errEl.style.display = "flex";
+    setTimeout(() => { if (errEl) errEl.style.display = "none"; }, 4000);
+}
+
+// Toast bildirim göster
+function showToast(msg, type = "info") {
+    let toast = document.getElementById("rotaToast");
+    if (!toast) {
+        toast = document.createElement("div");
+        toast.id = "rotaToast";
+        toast.style.cssText = "position:fixed;bottom:24px;right:24px;z-index:99999;padding:0.9rem 1.4rem;border-radius:12px;font-size:0.9rem;font-weight:600;max-width:320px;box-shadow:0 8px 24px rgba(0,0,0,0.4);transition:all 0.3s ease;";
+        document.body.appendChild(toast);
+    }
+    toast.style.background = type === "success" ? "rgba(16,185,129,0.95)" : (type === "error" ? "rgba(213,0,0,0.95)" : "rgba(18,24,38,0.97)");
+    toast.style.color = "#fff";
+    toast.style.border = type === "success" ? "1px solid rgba(16,185,129,0.5)" : "1px solid rgba(255,255,255,0.1)";
+    toast.textContent = msg;
+    toast.style.opacity = "1";
+    toast.style.transform = "translateY(0)";
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => { toast.style.opacity = "0"; toast.style.transform = "translateY(10px)"; }, 3500);
+}
+
 async function handleAuthRegister(e, form) {
     e.preventDefault();
     const email = form.email.value;
-    const username = form.username.value;
+    const firstName = form.firstName ? form.firstName.value : "";
+    const lastName = form.lastName ? form.lastName.value : "";
     const password = form.password.value;
+    const passwordConfirm = form.passwordConfirm ? form.passwordConfirm.value : password;
 
     const submitBtn = form.querySelector("button[type='submit']");
     const originalBtn = submitBtn ? submitBtn.innerHTML : "";
     if (submitBtn) {
         submitBtn.disabled = true;
-        submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${currentLang === 'en' ? 'Registering...' : 'Kaydediliyor...'}`;
+        submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Kaydediliyor...`;
     }
 
     try {
-        const res = await registerUser({ email, username, password });
+        const res = await registerUser({ email, firstName, lastName, password, passwordConfirm });
         if (!res.success) {
-            alert(res.message);
+            showAuthError(res.message);
         } else {
-            alert(currentLang === 'en'
-                ? `🎉 Welcome ${res.user.username}! Your account has been registered and password securely hashed with SHA-256.`
-                : `🎉 Hoş geldiniz ${res.user.username}! Üyeliğiniz oluşturuldu ve şifreniz SHA-256 hash yasasına göre güvenle kaydedildi.`);
             closeAuthModal();
             form.reset();
+            showToast(`🎉 Hoş geldiniz, ${res.user.username}! Üyeliğiniz oluşturuldu. Ana sayfadasınız.`, "success");
+            // Eğer profile.html veya başka sayfadaysa ana sayfaya yönlendir
+            if (!window.location.pathname.endsWith("index.html") && window.location.pathname !== "/" && window.location.pathname !== "") {
+                setTimeout(() => {
+                    window.location.href = "index.html";
+                }, 600);
+            }
         }
     } finally {
         if (submitBtn) {
@@ -417,85 +717,79 @@ async function handleAuthRegister(e, form) {
 function logoutUser() {
     localStorage.removeItem("rotamoto_current_user");
     updateAuthUI();
-    const isEn = (currentLang === "en");
-    alert(isEn ? "You have logged out." : "Başarıyla çıkış yapıldı.");
+    showToast("👋 Başarıyla çıkış yapıldı.", "info");
 }
 
-// Sürücü Seviyesi ve Unvanı Hesapla
+// Sürücü Seviyesi ve Unvanı Hesapla (Tek kaynak: RIDER_RANK_THRESHOLDS)
 function getRiderRankInfo(points) {
-    const pts = parseFloat(points) || 0;
-    const isEn = (currentLang === "en");
-
-    if (pts >= 1200) {
-        return {
-            title: isEn ? "🏆 Legendary Apex Master" : "🏆 Pist & Dağ Efsanesi",
-            level: 4,
-            badgeColor: "#ff2a00",
-            nextThreshold: 2000,
-            icon: "fa-trophy"
-        };
-    } else if (pts >= 650) {
-        return {
-            title: isEn ? "🏎️ Apex Master" : "🏎️ Apex Ustası",
-            level: 3,
-            badgeColor: "#ff6b00",
-            nextThreshold: 1200,
-            icon: "fa-gauge-high"
-        };
-    } else if (pts >= 250) {
-        return {
-            title: isEn ? "🛵 Curve Hunter" : "🛵 Viraj Avcısı",
-            level: 2,
-            badgeColor: "#00b0ff",
-            nextThreshold: 650,
-            icon: "fa-compass"
-        };
-    } else {
-        return {
-            title: isEn ? "🔰 Rookie Rider" : "🔰 Çaylak Sürücü",
-            level: 1,
-            badgeColor: "#00e676",
-            nextThreshold: 250,
-            icon: "fa-motorcycle"
-        };
-    }
+    const pts = Number.isFinite(Number(points)) ? Math.max(0, Number(points)) : 0;
+    const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
+    const matched = RIDER_RANK_THRESHOLDS.find(lvl => pts >= lvl.minPoints) || RIDER_RANK_THRESHOLDS[RIDER_RANK_THRESHOLDS.length - 1];
+    return {
+        title: isEn ? matched.titleEn : matched.titleTr,
+        level: matched.level,
+        badgeColor: matched.badgeColor,
+        nextThreshold: matched.nextThreshold,
+        icon: matched.icon
+    };
 }
 
-// Tüm Sürüş Loglarını Getir
+// Tüm Sürüş Loglarını Getir (ID ile tekrarsız birleşik liste)
 function getAllRideLogs() {
-    const stored = localStorage.getItem("rotamoto_ride_logs");
-    let customLogs = stored ? JSON.parse(stored) : [];
-    return [...customLogs, ...MOCK_RIDE_LOGS];
+    const customLogs = safeParseStorage("rotamoto_ride_logs", []);
+    const logMap = new Map();
+    customLogs.forEach((l, i) => {
+        if (!l || typeof l !== "object") return;
+        const lid = String(l.id || `custom_log_${i}`);
+        logMap.set(lid, l);
+    });
+    MOCK_RIDE_LOGS.forEach(l => {
+        if (!logMap.has(String(l.id))) {
+            logMap.set(String(l.id), l);
+        }
+    });
+    return Array.from(logMap.values());
 }
 
 // Bir Rotanın En Hızlı Sürücülerini & Sürüş Loglarını Getir
 function getRouteLeaderboard(routeId) {
-    const logs = getAllRideLogs().filter(log => log.routeId === routeId);
-    // En kısa süreden (en hızlı) en uzuna doğru sırala
-    logs.sort((a, b) => a.durationMinutes - b.durationMinutes);
+    const logs = getAllRideLogs().filter(log => String(log.routeId) === String(routeId));
+    logs.sort((a, b) => (Number(a.durationMinutes) || 0) - (Number(b.durationMinutes) || 0));
     return logs;
 }
 
-// Sürüş Süresi Kaydet (Ride Log & Puanlama)
+// Sürüş Süresi Kaydet (Ride Log, Atomik Yazma & Puanlama)
 function saveRideLog(routeId, durationHours, durationMins, notes) {
     const user = getCurrentUser();
-    if (!user) {
-        alert(currentLang === 'en' ? "Please log in to submit your ride time!" : "Sürüş sürenizi kaydetmek için lütfen giriş yapın!");
-        openAuthModal();
-        return;
+    const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
+    if (!user || !user.id) {
+        alert(isEn ? "Please log in to submit your ride time!" : "Sürüş sürenizi kaydetmek için lütfen giriş yapın!");
+        if (typeof openAuthModal === "function") openAuthModal();
+        return { success: false, code: "UNAUTHORIZED" };
     }
 
-    const totalMinutes = (parseInt(durationHours) || 0) * 60 + (parseInt(durationMins) || 0);
-
+    const hoursNum = Number(durationHours || 0);
+    const minsNum = Number(durationMins || 0);
+    if (!Number.isFinite(hoursNum) || !Number.isFinite(minsNum) || hoursNum < 0 || minsNum < 0 || minsNum > 59 || hoursNum > 48) {
+        alert(isEn ? "Please enter a valid ride duration (0-48 hr, 0-59 min)." : "Lütfen geçerli bir sürüş süresi giriniz (0-48 saat, 0-59 dk).");
+        return { success: false, code: "INVALID_DURATION" };
+    }
+    const totalMinutes = Math.floor(hoursNum) * 60 + Math.floor(minsNum);
     if (totalMinutes <= 0) {
-        alert(currentLang === 'en' ? "Please enter a valid ride duration." : "Lütfen geçerli bir sürüş süresi giriniz.");
-        return;
+        alert(isEn ? "Please enter a valid ride duration." : "Lütfen geçerli bir sürüş süresi giriniz.");
+        return { success: false, code: "INVALID_DURATION" };
     }
 
-    const allRoutes = getStoredRoutes();
-    const route = allRoutes.find(r => r.id === routeId);
-    const distKm = route ? (route.distanceKm || 50) : 50;
-    const diff = route ? route.difficulty : "Orta";
+    const allRoutes = (typeof getStoredRoutes === "function") ? getStoredRoutes() : [];
+    const cleanRouteId = String(routeId || "").trim();
+    const route = allRoutes.find(r => String(r.id) === cleanRouteId);
+    if (!cleanRouteId || !route) {
+        alert(isEn ? "Selected route was not found or is not published." : "Seçilen rota bulunamadı veya yayında değil.");
+        return { success: false, code: "INVALID_ROUTE" };
+    }
+
+    const distKm = Number(route.distanceKm) || 50;
+    const diff = route.difficulty || "Orta";
 
     // Puanlama Algoritması
     let diffMultiplier = 1.3;
@@ -505,72 +799,97 @@ function saveRideLog(routeId, durationHours, durationMins, notes) {
 
     const basePoints = Math.round(distKm * diffMultiplier);
     const timeBonus = totalMinutes < 90 ? 50 : 25;
-    const notesBonus = notes && notes.length > 5 ? 30 : 0;
+    const cleanNotes = (notes || "").trim();
+    const notesBonus = cleanNotes.length > 5 ? 30 : 0;
     const totalPointsEarned = basePoints + timeBonus + notesBonus;
 
-    const isEn = (currentLang === "en");
     const dateStr = new Date().toLocaleDateString(isEn ? 'en-US' : 'tr-TR', { day: '2-digit', month: 'long', year: 'numeric' });
-    
-    const formattedDuration = (parseInt(durationHours) || 0) > 0 
-        ? `${durationHours} ${isEn ? 'hr' : 'saat'} ${durationMins} ${isEn ? 'min' : 'dk'}`
-        : `${durationMins} ${isEn ? 'min' : 'dk'}`;
+    const hInt = Math.floor(hoursNum);
+    const mInt = Math.floor(minsNum);
+    const formattedDuration = hInt > 0
+        ? `${hInt} ${isEn ? 'hr' : 'saat'} ${mInt} ${isEn ? 'min' : 'dk'}`
+        : `${mInt} ${isEn ? 'min' : 'dk'}`;
 
     const newLog = {
-        id: "log_" + Date.now(),
-        routeId: routeId,
-        userId: user.id,
+        id: "log_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        routeId: cleanRouteId,
+        userId: String(user.id),
         userName: user.username,
-        bikeModel: user.bikeModel,
+        bikeModel: user.bikeModel || (isEn ? "Motorcycle" : "Motosiklet"),
         durationMinutes: totalMinutes,
         durationFormatted: formattedDuration,
         date: dateStr,
-        notes: notes || (isEn ? "Ride logged by rider" : "Sürücü tarafından loglanan sürüş"),
+        notes: cleanNotes || (isEn ? "Ride logged by rider" : "Sürücü tarafından loglanan sürüş"),
         pointsEarned: totalPointsEarned
     };
 
-    // 1. Sürüş logunu kaydet
-    const storedLogs = localStorage.getItem("rotamoto_ride_logs");
-    let logs = storedLogs ? JSON.parse(storedLogs) : [];
-    logs.unshift(newLog);
-    localStorage.setItem("rotamoto_ride_logs", JSON.stringify(logs));
-
-    // 2. Kullanıcının puanını güncelle
-    user.points = (user.points || 0) + totalPointsEarned;
-    
-    // Rozet Kontrolü
-    if (user.points >= 500 && !user.badges.includes("🏆 Viraj Ustası")) {
-        user.badges.push("🏆 Viraj Ustası");
-    }
-    if (user.points >= 1000 && !user.badges.includes("⚡ Apex Rekortmeni")) {
-        user.badges.push("⚡ Apex Rekortmeni");
+    // Atomik kayıt: hata olursa kullanıcı XP ve rozetleri bozulmaz, tekrar denenebilir
+    const prevLogs = safeParseStorage("rotamoto_ride_logs", []);
+    const nextLogs = [newLog, ...prevLogs];
+    const logSaveRes = safeSetStorage("rotamoto_ride_logs", nextLogs);
+    if (!logSaveRes.ok) {
+        alert(isEn ? "Could not save ride log (browser storage full). Please try again." : "Sürüş kaydı yazılamadı (depolama dolu). Lütfen tekrar deneyin.");
+        return { success: false, code: "STORAGE_ERROR" };
     }
 
-    localStorage.setItem("rotamoto_current_user", JSON.stringify(user));
-
-    // Genel kullanıcı listesini de güncelle
-    const registeredStored = localStorage.getItem("rotamoto_registered_users");
-    if (registeredStored) {
-        let regUsers = JSON.parse(registeredStored);
-        const idx = regUsers.findIndex(u => u.id === user.id);
-        if (idx !== -1) {
-            regUsers[idx] = user;
-            localStorage.setItem("rotamoto_registered_users", JSON.stringify(regUsers));
+    const basePointsUser = Number.isFinite(Number(user.points)) ? Number(user.points) : 0;
+    const nextPoints = basePointsUser + totalPointsEarned;
+    const nextBadges = Array.isArray(user.badges) ? [...user.badges] : [];
+    ALL_CLUB_BADGES.forEach(b => {
+        if (nextPoints >= b.minPoints && !nextBadges.includes(b.name)) {
+            nextBadges.push(b.name);
         }
+    });
+
+    const updatedUser = sanitizeSessionUser({
+        ...user,
+        points: nextPoints,
+        badges: nextBadges
+    });
+
+    const curSaveRes = safeSetStorage("rotamoto_current_user", updatedUser);
+    if (!curSaveRes.ok) {
+        // Log kaydını geri al ki XP ile log uyuşmazlığı oluşmasın
+        safeSetStorage("rotamoto_ride_logs", prevLogs);
+        alert(isEn ? "Could not update user XP (storage full). Please try again." : "Kullanıcı puanı güncellenemedi (depolama dolu). Tekrar deneyin.");
+        return { success: false, code: "STORAGE_ERROR" };
+    }
+
+    const regUsers = safeParseStorage("rotamoto_registered_users", []);
+    const idx = regUsers.findIndex(u => String(u.id) === String(updatedUser.id));
+    if (idx !== -1) {
+        regUsers[idx] = { ...regUsers[idx], points: updatedUser.points, badges: updatedUser.badges };
+        safeSetStorage("rotamoto_registered_users", regUsers);
+    }
+
+    if (typeof trackRouteMetric === "function") {
+        trackRouteMetric(cleanRouteId, "uses");
     }
 
     updateAuthUI();
 
-    const rankInfo = getRiderRankInfo(user.points);
+    const rankInfo = getRiderRankInfo(updatedUser.points);
 
-    alert(isEn 
-        ? `🎉 Awesome ride! You completed the route in ${formattedDuration} and earned +${totalPointsEarned} XP Points!\nYour Rank: ${rankInfo.title}` 
+    alert(isEn
+        ? `🎉 Awesome ride! You completed the route in ${formattedDuration} and earned +${totalPointsEarned} XP Points!\nYour Rank: ${rankInfo.title}`
         : `🎉 Harika sürüş! Rotayı ${formattedDuration} sürede tamamladınız ve +${totalPointsEarned} Puan kazandınız!\nYeni Unvanınız: ${rankInfo.title}`);
 
-    // Modal açıksa yenile
     if (typeof openRouteModal === "function") {
-        openRouteModal(routeId);
+        openRouteModal(cleanRouteId);
     }
     closeLogRideModal();
+    return { success: true, log: newLog, user: updatedUser };
+}
+
+function getUserAvatarSrc(user) {
+    if (user && typeof user.avatar === "string" && user.avatar.trim() && user.avatar !== "null" && user.avatar !== "undefined") {
+        return user.avatar.trim();
+    }
+    const cat = (user && user.bikeCategory) || "";
+    if (cat === "racing") return "assets/img_racing_mountain.jpg";
+    if (cat === "cross-enduro") return "assets/img_cross_enduro.jpg";
+    if (cat === "adventure") return "assets/img_adventure_rain.jpg";
+    return "assets/img_naked_coast.jpg";
 }
 
 // Header ve Auth UI Güncelleyici
@@ -579,15 +898,16 @@ function updateAuthUI() {
     const authActionsContainer = document.getElementById("headerAuthActions");
     if (!authActionsContainer) return;
 
-    const isEn = (currentLang === "en");
+    const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
 
     if (user) {
         const rankInfo = getRiderRankInfo(user.points);
+        const avatarSrc = getUserAvatarSrc(user);
         authActionsContainer.innerHTML = `
             <div class="user-profile-menu-wrapper" id="userProfileWrapper">
                 <button class="user-profile-btn" onclick="toggleProfileDropdown(event)" title="${user.username}" style="gap:0; padding: 4px;">
-                    <img src="${user.avatar}" class="user-avatar-mini" alt="${user.username}" style="width:36px; height:36px; border-radius:50%; border:2px solid ${rankInfo.badgeColor}; object-fit:cover;" />
-                    <i class="fa-solid fa-chevron-down" style="font-size: 0.65rem; color: var(--text-muted); margin-left:4px;"></i>
+                    <img src="${avatarSrc}" onerror="this.onerror=null; this.src='assets/img_naked_coast.jpg';" class="user-avatar-mini" alt="${user.username}" style="width:36px; height:36px; border-radius:50%; border:2px solid ${rankInfo.badgeColor}; object-fit:cover; display:block;" />
+                    <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color: var(--text-muted); margin-left:5px;" aria-hidden="true"><path d="M3 4.5L6 7.5L9 4.5"/></svg>
                 </button>
 
                 <div class="user-dropdown-menu" id="userDropdownMenu">
@@ -600,9 +920,13 @@ function updateAuthUI() {
                         <span style="font-size:0.72rem; color:var(--text-dim); display:block; margin-top:2px;">${user.points} / ${rankInfo.nextThreshold} XP (${isEn ? 'Next Level' : 'Sonraki Seviye'})</span>
                     </div>
 
+                    <div class="user-dropdown-item" onclick="window.location.href='profile.html'">
+                        <i class="fa-solid fa-id-badge" style="color:var(--primary);"></i>
+                        <span>${isEn ? 'My Garage & Rider Profile' : 'Garajım & Sürücü Profilim'}</span>
+                    </div>
                     <div class="user-dropdown-item" onclick="openProfileModal()">
-                        <i class="fa-solid fa-user-gear" style="color:var(--primary);"></i>
-                        <span>${isEn ? 'Rider Profile & Badges' : 'Sürücü Profilim & Rozetler'}</span>
+                        <i class="fa-solid fa-user-gear" style="color:var(--text-muted);"></i>
+                        <span>${isEn ? 'Quick Badges & Stats' : 'Hızlı Rozetler & İstatistik'}</span>
                     </div>
                     <div class="user-dropdown-item" onclick="openTopRidersModal()">
                         <i class="fa-solid fa-trophy" style="color:var(--accent-gold);"></i>
@@ -617,8 +941,11 @@ function updateAuthUI() {
         `;
     } else {
         authActionsContainer.innerHTML = `
-            <button class="btn btn-secondary auth-login-btn" style="padding:0.55rem 1rem; font-size:0.85rem;" onclick="openAuthModal()">
-                <i class="fa-solid fa-user-plus" style="color:var(--primary);"></i><span class="auth-login-text"> ${isEn ? 'Sign In / Register' : 'Giriş / Kayıt Ol'}</span>
+            <button type="button" class="btn-nav-login" onclick="openAuthModal('login')">
+                ${isEn ? 'Sign In' : 'Giriş Yap'}
+            </button>
+            <button type="button" class="btn-nav-register" onclick="openAuthModal('register')">
+                ${isEn ? 'Sign Up' : 'Üye Ol'}
             </button>
         `;
     }
@@ -640,9 +967,13 @@ document.addEventListener("click", (e) => {
 });
 
 /* Modal Opener & Helper Functions */
-function openAuthModal() {
+function openAuthModal(defaultTab = 'login') {
     const modal = document.getElementById("authModalBackdrop");
     if (modal) {
+        if (typeof switchAuthTab === "function") {
+            const target = defaultTab === 'register' ? 'register' : (defaultTab === 'admin' ? 'admin' : 'login');
+            switchAuthTab(target);
+        }
         modal.classList.add("active");
         document.body.style.overflow = "hidden";
     }
@@ -657,20 +988,18 @@ function closeAuthModal() {
 function switchAuthTab(tab) {
     const loginForm = document.getElementById("authLoginForm");
     const regForm = document.getElementById("authRegisterForm");
+    const adminPanel = document.getElementById("authAdminPanel");
     const tabLoginBtn = document.getElementById("tabLoginBtn");
     const tabRegBtn = document.getElementById("tabRegisterBtn");
+    const tabAdminBtn = document.getElementById("tabAdminBtn");
 
-    if (tab === 'login') {
-        if (loginForm) loginForm.style.display = "block";
-        if (regForm) regForm.style.display = "none";
-        if (tabLoginBtn) tabLoginBtn.classList.add("active");
-        if (tabRegBtn) tabRegBtn.classList.remove("active");
-    } else {
-        if (loginForm) loginForm.style.display = "none";
-        if (regForm) regForm.style.display = "block";
-        if (tabLoginBtn) tabLoginBtn.classList.remove("active");
-        if (tabRegBtn) tabRegBtn.classList.add("active");
-    }
+    if (loginForm) loginForm.style.display = tab === 'login' ? "block" : "none";
+    if (regForm) regForm.style.display = tab === 'register' ? "block" : "none";
+    if (adminPanel) adminPanel.style.display = tab === 'admin' ? "block" : "none";
+
+    if (tabLoginBtn) tabLoginBtn.classList.toggle("active", tab === 'login');
+    if (tabRegBtn) tabRegBtn.classList.toggle("active", tab === 'register');
+    if (tabAdminBtn) tabAdminBtn.classList.toggle("active", tab === 'admin');
 }
 
 function quickDemoLogin(userId) {
@@ -679,7 +1008,7 @@ function quickDemoLogin(userId) {
     localStorage.setItem("rotamoto_current_user", JSON.stringify(target));
     updateAuthUI();
     closeAuthModal();
-    const isEn = (currentLang === "en");
+    const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
     alert(isEn ? `Logged in as ${target.username}!` : `${target.username} olarak hızlı giriş yapıldı!`);
 }
 
@@ -700,7 +1029,7 @@ function openLogRideModal(routeId) {
 
     if (routeIdInput) routeIdInput.value = routeId;
     if (titleEl && route) {
-        const isEn = (currentLang === "en");
+        const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
         titleEl.textContent = isEn ? (route.titleEn || route.title) : route.title;
     }
 
@@ -734,7 +1063,7 @@ function openProfileModal() {
     const container = document.getElementById("profileModalContent");
     if (!modal || !container) return;
 
-    const isEn = (currentLang === "en");
+    const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
     const rankInfo = getRiderRankInfo(user.points);
     const userLogs = getAllRideLogs().filter(log => log.userId === user.id);
 
@@ -762,7 +1091,7 @@ function openProfileModal() {
 
     container.innerHTML = `
         <div class="profile-header-card">
-            <img src="${user.avatar}" class="profile-avatar-large" alt="${user.username}" />
+            <img src="${getUserAvatarSrc(user)}" onerror="this.onerror=null; this.src='assets/img_naked_coast.jpg';" class="profile-avatar-large" alt="${user.username}" />
             <div>
                 <h3 style="font-family:var(--font-heading); font-size:1.6rem; font-weight:800; color:var(--text-main);">${user.username}</h3>
                 <p style="color:var(--text-muted); font-size:0.9rem;"><i class="fa-solid fa-motorcycle" style="color:var(--primary);"></i> ${user.bikeModel} • ${user.bikeCategoryName}</p>
@@ -804,7 +1133,7 @@ function openTopRidersModal() {
     const container = document.getElementById("topRidersListContainer");
     if (!modal || !container) return;
 
-    const isEn = (currentLang === "en");
+    const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
     const users = getAllUsers();
     users.sort((a, b) => b.points - a.points);
 
@@ -818,7 +1147,7 @@ function openTopRidersModal() {
         return `
             <div class="top-rider-row ${idx === 0 ? 'rank-1' : ''}">
                 <div style="font-family:var(--font-heading); font-size:1.3rem; font-weight:900; width:36px; text-align:center;">${medalIcon}</div>
-                <img src="${u.avatar}" style="width:40px; height:40px; border-radius:50%; object-fit:cover; border:1px solid var(--border-glass);" />
+                <img src="${getUserAvatarSrc(u)}" onerror="this.onerror=null; this.src='assets/img_naked_coast.jpg';" style="width:40px; height:40px; border-radius:50%; object-fit:cover; border:1px solid var(--border-glass);" />
                 <div style="flex:1;">
                     <strong style="color:var(--text-main); font-size:0.95rem; display:block;">${u.username}</strong>
                     <small style="color:var(--text-muted); font-size:0.78rem;">${u.bikeModel}</small>

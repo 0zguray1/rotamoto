@@ -31,8 +31,8 @@ const MOCK_ROUTES = [
         startPoint: "Mudanya Marina",
         endPoint: "Gölyazı Köyü",
         recommendedBikes: ["Naked", "Streetfighter", "Roadster"],
-        image: "assets/naked_bike.jpg",
-        gallery: ["assets/naked_bike.jpg", "assets/biker_pitstop.jpg"],
+        image: "assets/img_naked_coast.jpg",
+        gallery: ["assets/img_naked_coast.jpg", "assets/img_adventure_pitstop.jpg"],
         cautionNote: "⚠️ Tirilye sokaklarında arnavut kaldırımı taşlara ve dar virajlara dikkat edin.",
         cautionNoteEn: "⚠️ Watch out for cobblestone sections and narrow corners in Tirilye.",
         weather: { temp: "24°C", condition: "Güneşli", wind: "12 km/h B" },
@@ -51,7 +51,7 @@ const MOCK_ROUTES = [
                 lng: 28.7954,
                 desc: "Motorcuların cuma-pazar buluşma noktası. Tarihi çınar altı çay ve deniz manzarası.",
                 descEn: "Famous weekend rider pitstop. Enjoy tea under plane trees overlooking the sea.",
-                image: "assets/biker_pitstop.jpg",
+                image: "assets/img_adventure_pitstop.jpg",
                 reviews: [
                     {
                         id: "pr_m1",
@@ -122,8 +122,8 @@ const MOCK_ROUTES = [
         startPoint: "Şile Feneri",
         endPoint: "Ağva Nehir Kıyısı",
         recommendedBikes: ["Naked", "Streetfighter", "Cruiser"],
-        image: "assets/naked_bike.jpg",
-        gallery: ["assets/naked_bike.jpg", "assets/biker_pitstop.jpg"],
+        image: "assets/img_naked_coast.jpg",
+        gallery: ["assets/img_naked_coast.jpg", "assets/img_adventure_pitstop.jpg"],
         cautionNote: "⚠️ Orman içi gölgeli virajlarda nem kalabilir.",
         cautionNoteEn: "⚠️ Shaded forest corners may retain morning moisture.",
         weather: { temp: "23°C", condition: "Açık", wind: "14 km/h" },
@@ -142,7 +142,7 @@ const MOCK_ROUTES = [
                 lng: 29.7234,
                 desc: "Tüm motovlogcuların durup gözleme yediği meşhur mola yeri.",
                 descEn: "Iconic pitstop stop for motovloggers serving hot Turkish flatbread.",
-                image: "assets/biker_pitstop.jpg",
+                image: "assets/img_adventure_pitstop.jpg",
                 reviews: [
                     {
                         id: "pr_s1",
@@ -205,8 +205,8 @@ const MOCK_ROUTES = [
         startPoint: "Kumbağ",
         endPoint: "Şarköy",
         recommendedBikes: ["Racing / Supersport", "Naked", "Sport Touring"],
-        image: "assets/racing_bike.jpg",
-        gallery: ["assets/racing_bike.jpg", "assets/biker_pitstop.jpg"],
+        image: "assets/img_racing_mountain.jpg",
+        gallery: ["assets/img_racing_mountain.jpg", "assets/img_adventure_pitstop.jpg"],
         cautionNote: "⚠️ Deniz nemine bağlı viraj içlerinde zemin kontrolüne dikkat edin.",
         cautionNoteEn: "⚠️ Check corner entry grip due to sea moisture.",
         weather: { temp: "25°C", condition: "Açık", wind: "18 km/h" },
@@ -225,7 +225,7 @@ const MOCK_ROUTES = [
                 lng: 27.3612,
                 desc: "Marmara'nın en meşhur motorcu mola yeri.",
                 descEn: "Most famous rider pitstop in Marmara region.",
-                image: "assets/biker_pitstop.jpg",
+                image: "assets/img_adventure_pitstop.jpg",
                 reviews: [
                     {
                         id: "pr_u1",
@@ -288,8 +288,8 @@ const MOCK_ROUTES = [
         startPoint: "Bormio",
         endPoint: "Prato allo Stelvio",
         recommendedBikes: ["Racing / Supersport", "Supermoto", "Naked"],
-        image: "assets/racing_bike.jpg",
-        gallery: ["assets/racing_bike.jpg", "assets/biker_pitstop.jpg"],
+        image: "assets/img_racing_mountain.jpg",
+        gallery: ["assets/img_racing_mountain.jpg", "assets/img_adventure_pitstop.jpg"],
         cautionNote: "⚠️ 48 keskin saç tokası virajı zihinsel ve fiziksel odaklanma gerektirir.",
         cautionNoteEn: "⚠️ 48 tight hairpin bends require constant clutch and brake control.",
         weather: { temp: "12°C", condition: "Alp Havası", wind: "15 km/h" },
@@ -308,7 +308,7 @@ const MOCK_ROUTES = [
                 lng: 10.4567,
                 desc: "Alplerin zirvesinde espresso ve sosisli mola durağı.",
                 descEn: "High alpine summit coffee and bratwurst stop.",
-                image: "assets/biker_pitstop.jpg",
+                image: "assets/img_adventure_pitstop.jpg",
                 reviews: [
                     {
                         id: "pr_st1",
@@ -371,8 +371,8 @@ const MOCK_ROUTES = [
         startPoint: "Zeytinli",
         endPoint: "Sarıkız Zirvesi (1740m)",
         recommendedBikes: ["Cross / Hard Enduro", "Soft Enduro"],
-        image: "assets/cross_bike.jpg",
-        gallery: ["assets/cross_bike.jpg", "assets/biker_pitstop.jpg"],
+        image: "assets/img_cross_enduro.jpg",
+        gallery: ["assets/img_cross_enduro.jpg", "assets/img_adventure_pitstop.jpg"],
         cautionNote: "⚠️ Yol asfalt değildir! Dişli arazi lastiği şarttır.",
         cautionNoteEn: "⚠️ Road is not paved! Knobby off-road tires required.",
         weather: { temp: "16°C", condition: "Rüzgarlı", wind: "24 km/h" },
@@ -391,7 +391,7 @@ const MOCK_ROUTES = [
                 lng: 26.9834,
                 desc: "Çamur geçişi öncesi dağ çayı.",
                 descEn: "Mountain tea and rest stop before deep mud sections.",
-                image: "assets/biker_pitstop.jpg",
+                image: "assets/img_adventure_pitstop.jpg",
                 reviews: [
                     {
                         id: "pr_k1",
@@ -454,8 +454,8 @@ const MOCK_ROUTES = [
         startPoint: "Manavgat",
         endPoint: "Eğirdir Gölü",
         recommendedBikes: ["Adventure Touring", "Dual-Sport"],
-        image: "assets/adventure_bike.jpg",
-        gallery: ["assets/adventure_bike.jpg", "assets/biker_pitstop.jpg"],
+        image: "assets/img_adventure_rain.jpg",
+        gallery: ["assets/img_adventure_rain.jpg", "assets/img_adventure_pitstop.jpg"],
         cautionNote: "⚠️ Yan çantalarınız sağlam kilitli olmalı.",
         cautionNoteEn: "⚠️ Secure your luggage panniers tight.",
         weather: { temp: "27°C", condition: "Güneşli", wind: "10 km/h" },
@@ -474,7 +474,7 @@ const MOCK_ROUTES = [
                 lng: 31.2456,
                 desc: "Kanyon kenarında taze alabalık ve çay.",
                 descEn: "Fresh trout and tea right by the canyon stream.",
-                image: "assets/biker_pitstop.jpg",
+                image: "assets/img_adventure_pitstop.jpg",
                 reviews: [
                     {
                         id: "pr_a1",
@@ -544,29 +544,53 @@ function getStarRatingHtml(rating, maxStars = 10) {
     return html;
 }
 
+function safeParseMockStorage(key, fallback) {
+    try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(fallback) && !Array.isArray(parsed)) return fallback;
+        if (fallback && typeof fallback === "object" && !Array.isArray(fallback) && (typeof parsed !== "object" || parsed === null || Array.isArray(parsed))) {
+            return fallback;
+        }
+        return parsed;
+    } catch (e) {
+        console.warn("Corrupt JSON ignored in localStorage key:", key, e);
+        return fallback;
+    }
+}
+
+function safeWriteMockStorage(key, value) {
+    try {
+        localStorage.setItem(key, JSON.stringify(value));
+        return { ok: true };
+    } catch (e) {
+        console.error("Storage write error on key:", key, e);
+        return { ok: false, error: e };
+    }
+}
+
 function saveRouteReview(routeId, reviewObj) {
-    const stored = localStorage.getItem("rotamoto_route_reviews");
-    let map = stored ? JSON.parse(stored) : {};
-    if (!map[routeId]) {
+    const map = safeParseMockStorage("rotamoto_route_reviews", {});
+    if (!Array.isArray(map[routeId])) {
         map[routeId] = [];
     }
     map[routeId].unshift(reviewObj);
-    localStorage.setItem("rotamoto_route_reviews", JSON.stringify(map));
+    return safeWriteMockStorage("rotamoto_route_reviews", map);
 }
 
 function savePitstopReview(routeId, pitstopIndex, reviewObj) {
-    const stored = localStorage.getItem("rotamoto_pitstop_reviews");
-    let map = stored ? JSON.parse(stored) : {};
+    const map = safeParseMockStorage("rotamoto_pitstop_reviews", {});
     const key = `${routeId}_pit_${pitstopIndex}`;
-    if (!map[key]) {
+    if (!Array.isArray(map[key])) {
         map[key] = [];
     }
     map[key].unshift(reviewObj);
-    localStorage.setItem("rotamoto_pitstop_reviews", JSON.stringify(map));
+    return safeWriteMockStorage("rotamoto_pitstop_reviews", map);
 }
 
 function deleteRouteReview(routeId, reviewId) {
-    const isEn = (typeof currentLang !== "undefined" && currentLang === "en");
+    const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
     const confirmMsg = isEn 
         ? "Are you sure you want to delete this review?" 
         : "Bu yorumu ve değerlendirmeyi silmek istediğinizden emin misiniz?";
@@ -605,7 +629,7 @@ function deleteRouteReview(routeId, reviewId) {
 }
 
 function deletePitstopReview(routeId, pitstopIndex, reviewId) {
-    const isEn = (typeof currentLang !== "undefined" && currentLang === "en");
+    const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
     const confirmMsg = isEn 
         ? "Are you sure you want to delete this pitstop review?" 
         : "Bu mola yeri yorumunu ve değerlendirmesini silmek istediğinizden emin misiniz?";
@@ -645,60 +669,36 @@ function deletePitstopReview(routeId, pitstopIndex, reviewId) {
 }
 
 function getStoredRoutes() {
-    const deletedStored = localStorage.getItem("rotamoto_deleted_route_ids");
-    let deletedIds = [];
-    if (deletedStored) {
-        try {
-            deletedIds = JSON.parse(deletedStored);
-        } catch (e) {
-            console.error("Deleted routes list read error:", e);
-        }
-    }
+    const deletedIds = safeParseMockStorage("rotamoto_deleted_route_ids", []);
+    const deletedReviewIds = safeParseMockStorage("rotamoto_deleted_review_ids", []);
 
-    const deletedReviewStored = localStorage.getItem("rotamoto_deleted_review_ids");
-    let deletedReviewIds = deletedReviewStored ? JSON.parse(deletedReviewStored) : [];
+    const customRoutes = safeParseMockStorage("rotamoto_custom_routes", []);
+    // Onay bekleyen veya reddedilen kullanıcı rotaları ziyaretçi vitrininden kaldırılır
+    const publishedCustomRoutes = customRoutes.filter(r => r && (!r.status || r.status === 'approved'));
+    const allRoutes = [...publishedCustomRoutes, ...MOCK_ROUTES];
 
-    let allRoutes = [];
-    const stored = localStorage.getItem("rotamoto_custom_routes");
-    if (stored) {
-        try {
-            const customRoutes = JSON.parse(stored);
-            allRoutes = [...customRoutes, ...MOCK_ROUTES];
-        } catch (e) {
-            console.error("Local routes read error:", e);
-            allRoutes = [...MOCK_ROUTES];
-        }
-    } else {
-        allRoutes = [...MOCK_ROUTES];
-    }
-
-    // LocalStorage'daki kullanıcı rota ve mola yeri yorumlarını birleştir
-    const routeReviewsStored = localStorage.getItem("rotamoto_route_reviews");
-    let routeReviewsMap = routeReviewsStored ? JSON.parse(routeReviewsStored) : {};
-
-    const pitstopReviewsStored = localStorage.getItem("rotamoto_pitstop_reviews");
-    let pitstopReviewsMap = pitstopReviewsStored ? JSON.parse(pitstopReviewsStored) : {};
+    const routeReviewsMap = safeParseMockStorage("rotamoto_route_reviews", {});
+    const pitstopReviewsMap = safeParseMockStorage("rotamoto_pitstop_reviews", {});
 
     // Rotaları derin kopyalayarak varsayılan nesneleri bozmadan birleştir
     const mergedRoutes = allRoutes.map(r => JSON.parse(JSON.stringify(r)));
 
     mergedRoutes.forEach(route => {
-        if (routeReviewsMap[route.id]) {
+        if (Array.isArray(routeReviewsMap[route.id])) {
             route.reviews = [...routeReviewsMap[route.id], ...(route.reviews || [])];
         }
         // Silinen rota yorumlarını süz
-        if (route.reviews) {
+        if (Array.isArray(route.reviews)) {
             route.reviews = route.reviews.filter(rev => !deletedReviewIds.includes(rev.id));
         }
 
-        if (route.pitstops && route.pitstops.length > 0) {
+        if (Array.isArray(route.pitstops) && route.pitstops.length > 0) {
             route.pitstops.forEach((pit, pIdx) => {
                 const pitKey = `${route.id}_pit_${pIdx}`;
-                if (pitstopReviewsMap[pitKey]) {
+                if (Array.isArray(pitstopReviewsMap[pitKey])) {
                     pit.reviews = [...pitstopReviewsMap[pitKey], ...(pit.reviews || [])];
                 }
-                // Silinen mola yeri yorumlarını süz
-                if (pit.reviews) {
+                if (Array.isArray(pit.reviews)) {
                     pit.reviews = pit.reviews.filter(rev => !deletedReviewIds.includes(rev.id));
                 }
             });
@@ -709,10 +709,22 @@ function getStoredRoutes() {
 }
 
 function saveCustomRoute(newRoute) {
-    const stored = localStorage.getItem("rotamoto_custom_routes");
-    let routes = stored ? JSON.parse(stored) : [];
+    const raw = localStorage.getItem("rotamoto_custom_routes");
+    let routes = [];
+    if (raw) {
+        try {
+            const parsed = JSON.parse(raw);
+            if (!Array.isArray(parsed)) {
+                return { ok: false, error: new Error("Corrupt custom routes data") };
+            }
+            routes = parsed;
+        } catch (e) {
+            // Bozuk JSON varsa mevcut ham verinin üzerine yazmadan kaydetmeyi durdur
+            return { ok: false, error: e };
+        }
+    }
     routes.unshift(newRoute);
-    localStorage.setItem("rotamoto_custom_routes", JSON.stringify(routes));
+    return safeWriteMockStorage("rotamoto_custom_routes", routes);
 }
 
 function deleteRoute(routeId, event) {
@@ -720,7 +732,7 @@ function deleteRoute(routeId, event) {
         event.stopPropagation();
     }
 
-    const isEn = (typeof currentLang !== "undefined" && currentLang === "en");
+    const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
     const confirmMsg = isEn 
         ? "Are you sure you want to delete this route?" 
         : "Bu rotayı silmek istediğinizden emin misiniz?";
@@ -730,23 +742,17 @@ function deleteRoute(routeId, event) {
     }
 
     // 1. Kullanıcı tarafından oluşturulmuş özel rotalardan sil
-    const customStored = localStorage.getItem("rotamoto_custom_routes");
-    if (customStored) {
-        try {
-            let customRoutes = JSON.parse(customStored);
-            customRoutes = customRoutes.filter(r => r.id !== routeId);
-            localStorage.setItem("rotamoto_custom_routes", JSON.stringify(customRoutes));
-        } catch (e) {
-            console.error("Error deleting custom route:", e);
-        }
+    const customRoutes = safeParseMockStorage("rotamoto_custom_routes", null);
+    if (Array.isArray(customRoutes)) {
+        const nextCustom = customRoutes.filter(r => r && r.id !== routeId);
+        safeWriteMockStorage("rotamoto_custom_routes", nextCustom);
     }
 
     // 2. Silinen rota ID'lerine ekle
-    const deletedStored = localStorage.getItem("rotamoto_deleted_route_ids");
-    let deletedIds = deletedStored ? JSON.parse(deletedStored) : [];
+    const deletedIds = safeParseMockStorage("rotamoto_deleted_route_ids", []);
     if (!deletedIds.includes(routeId)) {
         deletedIds.push(routeId);
-        localStorage.setItem("rotamoto_deleted_route_ids", JSON.stringify(deletedIds));
+        safeWriteMockStorage("rotamoto_deleted_route_ids", deletedIds);
     }
 
     // 3. Modal açıksa kapat
@@ -759,5 +765,68 @@ function deleteRoute(routeId, event) {
         refreshAppRoutes();
     }
 }
+
+// ─── ROTA İSTATİSTİKLERİ (GÖRÜNTÜLENME, KAYDEDİLME, KULLANIM) ───
+function getRouteStatsMap() {
+    try {
+        const raw = localStorage.getItem("rotamoto_route_stats");
+        return raw ? JSON.parse(raw) : {};
+    } catch (e) {
+        return {};
+    }
+}
+
+function trackRouteMetric(routeId, metric) {
+    if (!routeId || !["views", "saves", "uses"].includes(metric)) return;
+    try {
+        const map = getRouteStatsMap();
+        if (!map[routeId]) {
+            map[routeId] = { views: 0, saves: 0, uses: 0 };
+        }
+        map[routeId][metric] = (Number(map[routeId][metric]) || 0) + 1;
+        localStorage.setItem("rotamoto_route_stats", JSON.stringify(map));
+    } catch (e) {
+        console.error("Route metric tracking error:", e);
+    }
+}
+
+function getSavedRouteIds() {
+    try {
+        const raw = localStorage.getItem("rotamoto_saved_routes");
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+        return [];
+    }
+}
+
+function isRouteSaved(routeId) {
+    return getSavedRouteIds().includes(routeId);
+}
+
+function toggleSaveRoute(routeId) {
+    if (!routeId) return false;
+    let saved = getSavedRouteIds();
+    const map = getRouteStatsMap();
+    if (!map[routeId]) {
+        map[routeId] = { views: 0, saves: 0, uses: 0 };
+    }
+    let nowSaved = false;
+    if (saved.includes(routeId)) {
+        saved = saved.filter(id => id !== routeId);
+        map[routeId].saves = Math.max(0, (Number(map[routeId].saves) || 0) - 1);
+        nowSaved = false;
+    } else {
+        saved.push(routeId);
+        map[routeId].saves = (Number(map[routeId].saves) || 0) + 1;
+        nowSaved = true;
+    }
+    try {
+        localStorage.setItem("rotamoto_saved_routes", JSON.stringify(saved));
+        localStorage.setItem("rotamoto_route_stats", JSON.stringify(map));
+    } catch (e) {}
+    return nowSaved;
+}
+
 
 

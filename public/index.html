@@ -9,7 +9,7 @@
     <!-- Google Fonts & FontAwesome Icons -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Montserrat:wght@500;600;700;800;900&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <!-- Leaflet CSS -->
@@ -19,33 +19,65 @@
     <link rel="icon" type="image/png" href="assets/icons/logo_emblem_square.png">
     <link rel="apple-touch-icon" href="assets/icons/logo_emblem_square.png">
     
-    <!-- Custom Style CSS -->
+    <!-- Custom Style CSS & Hallmark Design System -->
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/hallmark-system.css">
 </head>
 <body>
 
-    <!-- Header Navigation -->
-    <header class="header" id="header">
-        <div class="header-container">
-            <a href="#" class="logo" id="mainLogo">
-                <div class="logo-icon"><i class="fa-solid fa-motorcycle"></i></div>
-                <div class="logo-text">ROTA<span>MOTO</span></div>
+    <!-- Header Navigation (Exact Reference Layout) -->
+    <header class="header header-ref" id="header">
+        <div class="header-container header-container-ref">
+            <a href="#" class="logo logo-ref" id="mainLogo">
+                <svg class="logo-mountain-svg" width="38" height="26" viewBox="0 0 42 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path d="M2 25L12.5 7L19 17.5L27 4L40 25" stroke="#FF8A00" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M9.5 25L16.5 14L22.5 23L29 12.5L36.5 25" stroke="#FFB347" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+                </svg>
+                <span class="logo-wordmark">RotaMoto</span>
             </a>
 
-            <nav id="mainNav">
-                <ul class="nav-links">
-                    <li><a href="#bikeTypeSection" class="nav-link active" id="navMotorTypes" data-i18n="navMotorTypes" onclick="closeMobileMenu()"><i class="fa-solid fa-gauge-high"></i> Motor Türleri</a></li>
-                    <li><a href="#mapSection" class="nav-link" id="navMapLink" data-i18n="navMapLink" onclick="closeMobileMenu()"><i class="fa-solid fa-earth-americas"></i> Dünya Haritası</a></li>
-                    <li><a href="#routesSection" class="nav-link" id="navRoutesLink" data-i18n="navRoutesLink" onclick="closeMobileMenu()"><i class="fa-solid fa-compass"></i> Rotalar &amp; Mola Mekanları</a></li>
-                    <li><a href="javascript:void(0)" onclick="openRouteBuilderModal(); closeMobileMenu();" class="nav-link" id="navBuilderLink" data-i18n="navBuilderLink"><i class="fa-solid fa-route"></i> Rota Çiz</a></li>
-                    <li><a href="javascript:void(0)" onclick="openLeaderboardModal(); closeMobileMenu();" class="nav-link" id="navReviewsLink" data-i18n="navRideScores"><i class="fa-solid fa-trophy"></i> Sürüş Puanları</a></li>
+            <nav id="mainNav" class="main-nav-ref">
+                <ul class="nav-links nav-links-ref">
+                    <li class="nav-item-dropdown">
+                        <a href="#routesSection" class="nav-link" id="navRoutesLink" onclick="closeMobileMenu()">
+                            <span data-i18n="navMenuRoutes">Rotalar</span>
+                            <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5L6 7.5L9 4.5"/></svg>
+                        </a>
+                        <div class="nav-dropdown-panel">
+                            <a href="#routesSection" onclick="setRouteCategoryFilter('all'); closeMobileMenu();" data-i18n="navSubAllRoutes"><i class="fa-solid fa-compass"></i> Tüm Rotalar &amp; Mola Mekanları</a>
+                            <a href="#bikeTypeSection" onclick="closeMobileMenu();" data-i18n="navMotorTypes"><i class="fa-solid fa-motorcycle"></i> Motor Türüne Göre Rotalar</a>
+                            <a href="javascript:void(0)" onclick="openRouteBuilderModal(); closeMobileMenu();" data-i18n="navBuilderLink"><i class="fa-solid fa-route"></i> Rota Çiz (OSRM &amp; GPX)</a>
+                            <a href="profile.html" onclick="closeMobileMenu();" data-i18n="navProfileLink"><i class="fa-solid fa-id-badge"></i> Garajım &amp; Bakım Takibi</a>
+                            <a href="admin.html" onclick="closeMobileMenu();" data-i18n="navAdminLink"><i class="fa-solid fa-shield-halved"></i> Yönetim Paneli</a>
+                        </div>
+                    </li>
+                    <li><a href="#mapSection" class="nav-link" id="navMapLink" data-i18n="navMenuExplore" onclick="closeMobileMenu()">Keşfet</a></li>
+                    <li class="nav-item-dropdown">
+                        <a href="#communitySection" class="nav-link" id="navCrewsLink" onclick="closeMobileMenu()">
+                            <span data-i18n="navMenuCommunity">Topluluk</span>
+                        </a>
+                        <div class="nav-dropdown-panel">
+                            <a href="javascript:void(0)" onclick="openCrewsModal(); closeMobileMenu();" data-i18n="navCrewsLink"><i class="fa-solid fa-users"></i> Sürüş Ekipleri</a>
+                            <a href="javascript:void(0)" onclick="openLeaderboardModal(); closeMobileMenu();" data-i18n="navRideScores"><i class="fa-solid fa-trophy"></i> Sürüş Puanları &amp; XP</a>
+                            <a href="javascript:void(0)" onclick="openLogRideModal(); closeMobileMenu();" data-i18n="commCard3Btn"><i class="fa-solid fa-flag-checkered"></i> Sürüş Kaydet</a>
+                        </div>
+                    </li>
+                    <li><a href="#guideSection" class="nav-link" id="navGuideLink" data-i18n="navMenuGuide" onclick="closeMobileMenu()">Rehber</a></li>
+                    <li><a href="#aboutSection" class="nav-link" id="navAboutLink" data-i18n="navMenuAbout" onclick="closeMobileMenu()">Hakkımızda</a></li>
                 </ul>
             </nav>
 
-            <div class="header-actions">
-                <!-- Steam Style Language Dropdown Menu -->
+            <div class="header-actions header-actions-ref">
+                <button type="button" class="nav-icon-btn" onclick="focusRouteSearch()" title="Rota Ara" aria-label="Rota Ara">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7.5"/>
+                        <path d="M20 20L16.4 16.4"/>
+                    </svg>
+                </button>
+
+                <!-- Language Dropdown Menu -->
                 <div class="lang-dropdown-wrapper" id="langDropdownWrapper">
-                    <button class="lang-dropdown-btn" id="langDropdownBtn" onclick="toggleLangDropdown(event)">
+                    <button class="lang-dropdown-btn lang-dropdown-ref" id="langDropdownBtn" onclick="toggleLangDropdown(event)">
                         <span id="langDropdownCurrent">TR</span>
                         <i class="fa-solid fa-chevron-down lang-chevron"></i>
                     </button>
@@ -58,36 +90,12 @@
                             <span>English</span>
                             <i class="fa-solid fa-check lang-check"></i>
                         </div>
-                        <div class="lang-dropdown-item" data-lang="de" onclick="selectLanguageOption('de', 'DE', 'Deutsch (German)')">
-                            <span>Deutsch (German)</span>
-                            <i class="fa-solid fa-check lang-check"></i>
-                        </div>
-                        <div class="lang-dropdown-item" data-lang="zh" onclick="selectLanguageOption('zh', 'ZH', '中文 (Chinese)')">
-                            <span>中文 (Chinese)</span>
-                            <i class="fa-solid fa-check lang-check"></i>
-                        </div>
-                        <div class="lang-dropdown-item" data-lang="es" onclick="selectLanguageOption('es', 'ES', 'Español (Spanish)')">
-                            <span>Español (Spanish)</span>
-                            <i class="fa-solid fa-check lang-check"></i>
-                        </div>
-                        <div class="lang-dropdown-item" data-lang="fr" onclick="selectLanguageOption('fr', 'FR', 'Français (French)')">
-                            <span>Français (French)</span>
-                            <i class="fa-solid fa-check lang-check"></i>
-                        </div>
-                        <div class="lang-dropdown-item" data-lang="it" onclick="selectLanguageOption('it', 'IT', 'Italiano (Italian)')">
-                            <span>Italiano (Italian)</span>
-                            <i class="fa-solid fa-check lang-check"></i>
-                        </div>
-                        <div class="lang-dropdown-item" data-lang="ru" onclick="selectLanguageOption('ru', 'RU', 'Русский (Russian)')">
-                            <span>Русский (Russian)</span>
-                            <i class="fa-solid fa-check lang-check"></i>
-                        </div>
                     </div>
                 </div>
 
-                <!-- Dark / Light Theme Switcher Button (Web.dev Animated Sun & Moon) -->
-                <button class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()" title="Temayı Değiştir" aria-label="Temayı Değiştir">
-                    <svg class="sun-and-moon" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24">
+                <!-- Dark / Light Theme Switcher Button -->
+                <button class="theme-toggle-btn theme-toggle-ref" id="themeToggleBtn" onclick="toggleTheme()" title="Temayı Değiştir" aria-label="Temayı Değiştir">
+                    <svg class="sun-and-moon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24">
                         <mask class="moon" id="moon-mask">
                             <rect x="0" y="0" width="100%" height="100%" fill="white" />
                             <circle cx="24" cy="10" r="6" fill="black" />
@@ -106,14 +114,13 @@
                     </svg>
                 </button>
 
-                <!-- Rider Auth & Profile Container -->
-                <div id="headerAuthActions"></div>
+                <!-- Rider Auth & Profile Container (renders Giriş Yap + Üye Ol when signed out) -->
+                <div id="headerAuthActions" class="header-auth-ref">
+                    <button type="button" class="btn-nav-login" onclick="openAuthModal('login')" data-i18n="navLoginBtn">Giriş Yap</button>
+                    <button type="button" class="btn-nav-register" onclick="openAuthModal('register')" data-i18n="navRegisterBtn">Üye Ol</button>
+                </div>
 
-                <button onclick="openRouteBuilderModal()" class="btn btn-primary" id="createRouteHeaderBtn" data-i18n="createRouteBtn">
-                    <i class="fa-solid fa-plus"></i> Rota Oluştur
-                </button>
-
-                <!-- Mobile Hamburger Button (inside actions, always last) -->
+                <!-- Mobile Hamburger Button -->
                 <button class="mobile-menu-btn" id="mobileMenuBtn" onclick="toggleMobileMenu()" aria-label="Menüyü Aç">
                     <span class="hamburger-bar"></span>
                     <span class="hamburger-bar"></span>
@@ -127,200 +134,390 @@
     <div class="mobile-nav-overlay" id="mobileNavOverlay" onclick="closeMobileMenu()"></div>
     <div class="mobile-nav-drawer" id="mobileNavDrawer">
         <div class="mobile-nav-header">
-            <a href="#" class="logo" onclick="closeMobileMenu()">
-                <div class="logo-icon"><i class="fa-solid fa-motorcycle"></i></div>
-                <div class="logo-text">ROTA<span>MOTO</span></div>
+            <a href="#" class="logo logo-ref" onclick="closeMobileMenu()">
+                <svg class="logo-mountain-svg" width="32" height="22" viewBox="0 0 42 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path d="M2 25L12.5 7L19 17.5L27 4L40 25" stroke="#FF8A00" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M9.5 25L16.5 14L22.5 23L29 12.5L36.5 25" stroke="#FFB347" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+                </svg>
+                <span class="logo-wordmark">RotaMoto</span>
             </a>
             <button class="mobile-nav-close" onclick="closeMobileMenu()" aria-label="Kapat">
                 <i class="fa-solid fa-xmark"></i>
             </button>
         </div>
         <nav class="mobile-nav-body">
-            <a href="#bikeTypeSection" class="mobile-nav-link" onclick="closeMobileMenu()"><i class="fa-solid fa-gauge-high"></i> Motor Türleri</a>
-            <a href="#mapSection" class="mobile-nav-link" onclick="closeMobileMenu()"><i class="fa-solid fa-earth-americas"></i> Dünya Haritası</a>
-            <a href="#routesSection" class="mobile-nav-link" onclick="closeMobileMenu()"><i class="fa-solid fa-compass"></i> Rotalar & Mola Mekanları</a>
-            <a href="javascript:void(0)" class="mobile-nav-link" onclick="openRouteBuilderModal(); closeMobileMenu();"><i class="fa-solid fa-route"></i> Rota Çiz</a>
-            <a href="javascript:void(0)" class="mobile-nav-link" onclick="openLeaderboardModal(); closeMobileMenu();"><i class="fa-solid fa-trophy"></i> Sürüş Puanları</a>
+            <a href="#routesSection" class="mobile-nav-link" data-i18n="navMenuRoutes" onclick="closeMobileMenu()"><i class="fa-solid fa-compass"></i> Rotalar</a>
+            <a href="#mapSection" class="mobile-nav-link" data-i18n="navMenuExplore" onclick="closeMobileMenu()"><i class="fa-solid fa-earth-americas"></i> Keşfet</a>
+            <a href="javascript:void(0)" class="mobile-nav-link" data-i18n="navMenuCommunity" onclick="openCrewsModal(); closeMobileMenu();"><i class="fa-solid fa-users"></i> Topluluk</a>
+            <a href="#guideSection" class="mobile-nav-link" data-i18n="navMenuGuide" onclick="closeMobileMenu()"><i class="fa-solid fa-book-open"></i> Rehber</a>
+            <a href="#aboutSection" class="mobile-nav-link" data-i18n="navMenuAbout" onclick="closeMobileMenu()"><i class="fa-solid fa-circle-info"></i> Hakkımızda</a>
+            <a href="javascript:void(0)" class="mobile-nav-link" data-i18n="navBuilderLink" onclick="openRouteBuilderModal(); closeMobileMenu();"><i class="fa-solid fa-route"></i> Rota Çiz</a>
+            <a href="javascript:void(0)" class="mobile-nav-link" data-i18n="navRideScores" onclick="openLeaderboardModal(); closeMobileMenu();"><i class="fa-solid fa-trophy"></i> Sürüş Puanları</a>
+            <a href="profile.html" class="mobile-nav-link" data-i18n="navProfileLink" onclick="closeMobileMenu();"><i class="fa-solid fa-id-badge" style="color:var(--primary);"></i> Sürücü Profilim</a>
+            <a href="admin.html" class="mobile-nav-link" data-i18n="navAdminLink" onclick="closeMobileMenu();"><i class="fa-solid fa-shield-halved" style="color:var(--accent-gold);"></i> Admin Paneli</a>
         </nav>
         <div class="mobile-nav-footer">
-            <button onclick="openRouteBuilderModal(); closeMobileMenu();" class="btn btn-primary" style="width: 100%; justify-content: center;">
+            <button onclick="openRouteBuilderModal(); closeMobileMenu();" class="btn btn-primary" data-i18n="createRouteBtn" style="width: 100%; justify-content: center;">
                 <i class="fa-solid fa-plus"></i> Rota Oluştur
             </button>
         </div>
     </div>
 
-    <!-- Hero Section -->
-    <section class="hero" id="heroSection">
+    <!-- Hero Section (Exact Reference Layout) -->
+    <section class="hero hero-cinematic" id="heroSection">
+        <img src="assets/ucmakdere.jpg" alt="Türkiye ve Avrupa Motosiklet Rotaları" class="hero-backdrop-img" />
+        <div class="hero-cinematic-overlay" aria-hidden="true"></div>
+
         <div class="hero-content">
-            <div class="hero-badge" data-i18n="heroBadge">
-                Motovlog & Instagram Favorisi Rotalar
+            <div class="hero-badge">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="5.5" cy="16.5" r="3.5"/>
+                    <circle cx="18.5" cy="16.5" r="3.5"/>
+                    <path d="M5.5 16.5L10 9.5H15L18.5 16.5M10 9.5L8 7H5.5M14 7H17"/>
+                </svg>
+                <span data-i18n="heroBadge">MOTOSİKLET ROTALARI PLATFORMU</span>
             </div>
-            <h1 class="hero-title">
-                <span data-i18n="heroTitleText">Sürüş Tarzına Özel Rotalar</span><br>
-                <span data-i18n="heroTitleSpan">& Mola Durakları.</span>
+            <h1 class="hero-title" data-i18n="heroTitleText">
+                Türkiye ve Avrupa’nın<br>
+                En İyi Motosiklet Rotalarını<br>
+                Keşfet
             </h1>
             <p class="hero-desc" data-i18n="heroDesc">
-                <strong>Naked & Streetfighter</strong> motorcular için çevik Mudanya & Şile virajları, <strong>Cross / Enduro</strong> için dağ patikaları, <strong>Racing</strong> için pist tadında sıcak asfalt! Rota üzerindeki <strong>motorcu kahveleri ve pitstop mola yerleri</strong> ile sürüşün keyfini çıkarın.
+                Özenle seçilmiş rotalar, GPX dosyaları, sürüş ipuçları ve motosiklet tutkunlarından oluşan bir topluluk. RotaMoto ile bir sonraki sürüşünü planla, keşfet, paylaş.
             </p>
             <div class="hero-btns">
-                <a href="#bikeTypeSection" class="btn-hero-primary" data-i18n="heroBtnSelectBike">
-                    Motor Türünü Seç
-                </a>
-                <a href="#mapSection" class="btn-hero-secondary" data-i18n="heroBtnMap">
-                    Mola Mekanları Haritası
+                <a href="#routesSection" class="btn-hero-primary">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9"/>
+                        <polygon points="15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5 15.5 8.5" fill="currentColor" stroke="none"/>
+                    </svg>
+                    <span data-i18n="heroBtnSelectBike">Rotaları Keşfet</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M5 12H19M13 6L19 12L13 18"/>
+                    </svg>
                 </a>
             </div>
+            <a href="#routeCategoriesSection" class="hero-scroll-cue" aria-label="Rota Kategorilerine İn">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M6 9L12 15L18 9"/>
+                </svg>
+            </a>
+        </div>
+    </section>
+
+    <!-- Route Categories Strip (Exact 5-Card Reference Row) -->
+    <section class="route-categories-section" id="routeCategoriesSection">
+        <div class="bike-type-header-row">
+            <div class="bike-type-header">
+                <div class="bike-type-kicker" data-i18n="bikeTypeKicker">ROTA KATEGORİLERİ</div>
+                <h2 data-i18n="bikeTypeHeaderTitle">Tarzına Uygun Rotaları Bul</h2>
+            </div>
+            <a href="#routesSection" class="bike-type-all-link" onclick="setRouteCategoryFilter('all')">
+                <span data-i18n="bikeTypeViewAll">Tüm Kategorileri Gör</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 12H19M13 6L19 12L13 18"/>
+                </svg>
+            </a>
         </div>
 
-        <div class="hero-media-wrapper" id="heroSliderWrapper">
-            <div class="hero-slider" id="heroSlider">
-                <!-- Initial static slide for immediate rendering -->
-                <div class="hero-slide active" data-index="0">
-                    <img src="assets/naked_bike.jpg" alt="Mudanya - Tirilye Virajları" class="hero-slide-img" />
-                    <div class="hero-slide-overlay">
-                        <div class="hero-slide-info">
-                            <h4 class="hero-slide-title">Mudanya - Tirilye Virajları</h4>
-                            <p class="hero-slide-desc">🛵 Naked Motor Özel Rotası • ☕ Tirilye Motorcu Kahvesi Mola Duraklı</p>
-                        </div>
-                        <button class="hero-slide-btn" onclick="openRouteModal('mudanya-tirilye-naked')">
-                            İncele
-                        </button>
+        <div class="route-categories-grid">
+            <button type="button" class="route-cat-card" data-route-cat="mountain" onclick="setRouteCategoryFilter('mountain')">
+                <img src="assets/img_racing_mountain.jpg" alt="" class="route-cat-bg" aria-hidden="true" />
+                <span class="route-cat-shade" aria-hidden="true"></span>
+                <span class="route-cat-icon" aria-hidden="true">
+                    <svg width="34" height="24" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M2 21L10.5 6L17 16.5L23.5 4L34 21H2Z"/>
+                        <path d="M7.5 11.5L10.5 13L13 11"/>
+                        <path d="M20.5 9.5L23.5 11.5L26.5 9.5"/>
+                    </svg>
+                </span>
+                <span class="route-cat-label" data-i18n="routeCatMountain">Dağ Rotaları</span>
+            </button>
+
+            <button type="button" class="route-cat-card" data-route-cat="coastal" onclick="setRouteCategoryFilter('coastal')">
+                <img src="assets/img_naked_coast.jpg" alt="" class="route-cat-bg" aria-hidden="true" />
+                <span class="route-cat-shade" aria-hidden="true"></span>
+                <span class="route-cat-icon" aria-hidden="true">
+                    <svg width="34" height="24" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M5 19C11 19 21 17 21 13.5C21 10.5 10 10.5 10 7.5C10 5 16 3.5 23 3.5"/>
+                        <path d="M2 21H34"/>
+                        <path d="M25 14C27.5 14 29 12.5 31 12.5C32.5 12.5 33.5 13 34.5 13.5"/>
+                    </svg>
+                </span>
+                <span class="route-cat-label" data-i18n="routeCatCoastal">Sahil Rotaları</span>
+            </button>
+
+            <button type="button" class="route-cat-card" data-route-cat="nature" onclick="setRouteCategoryFilter('nature')">
+                <img src="assets/img_cross_enduro.jpg" alt="" class="route-cat-bg" aria-hidden="true" />
+                <span class="route-cat-shade" aria-hidden="true"></span>
+                <span class="route-cat-icon" aria-hidden="true">
+                    <svg width="34" height="24" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M10 21V15M10 5L5.5 12H8.5L5 16.5H15L11.5 12H14.5L10 5Z"/>
+                        <path d="M20 21V13.5M20 3.5L14.5 11.5H18L14 17H26L22 11.5H25.5L20 3.5Z"/>
+                        <path d="M29.5 21V16M29.5 7.5L26 13H28.5L25.5 17H33.5L30.5 13H33L29.5 7.5Z"/>
+                    </svg>
+                </span>
+                <span class="route-cat-label" data-i18n="routeCatNature">Doğa Rotaları</span>
+            </button>
+
+            <button type="button" class="route-cat-card" data-route-cat="historical" onclick="setRouteCategoryFilter('historical')">
+                <img src="assets/ucmakdere.jpg" alt="" class="route-cat-bg" aria-hidden="true" />
+                <span class="route-cat-shade" aria-hidden="true"></span>
+                <span class="route-cat-icon" aria-hidden="true">
+                    <svg width="34" height="24" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M8 21V8H11V5H14V8H17V5H20V8H23V5H26V8H28V21H8Z"/>
+                        <path d="M15 21V15C15 13.3 16.3 12 18 12C19.7 12 21 13.3 21 15V21"/>
+                        <path d="M5 21H31"/>
+                    </svg>
+                </span>
+                <span class="route-cat-label" data-i18n="routeCatHistorical">Tarihi Rotalar</span>
+            </button>
+
+            <button type="button" class="route-cat-card" data-route-cat="explore" onclick="setRouteCategoryFilter('explore')">
+                <img src="assets/img_adventure_pitstop.jpg" alt="" class="route-cat-bg" aria-hidden="true" />
+                <span class="route-cat-shade" aria-hidden="true"></span>
+                <span class="route-cat-icon" aria-hidden="true">
+                    <svg width="34" height="24" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 14.5C17.3 14.5 20 11.8 20 8.5C20 5.2 17.3 2.5 14 2.5C10.7 2.5 8 5.2 8 8.5C8 12.8 14 19 14 19C14 19 15.2 17.7 16.5 15.8"/>
+                        <circle cx="14" cy="8.5" r="2.2"/>
+                        <path d="M19 20.5H27.5C29.5 20.5 31 19 31 17.2C31 15.4 29.5 14 27.5 14H24"/>
+                    </svg>
+                </span>
+                <span class="route-cat-label" data-i18n="routeCatExplore">Keşif Rotaları</span>
+            </button>
+        </div>
+    </section>
+
+    <!-- Main Content Flow (Matches Top Editorial Aesthetic) -->
+    <main class="main-container">
+        <!-- Routes Discovery & Motorcycle Type Pill Filter -->
+        <section class="routes-discovery-section" id="routesSection">
+            <div class="bike-type-header-row">
+                <div class="bike-type-header">
+                    <div class="bike-type-kicker" data-i18n="bikeFilterKicker">ÖNE ÇIKAN ROTALAR</div>
+                    <h2 data-i18n="routesSectionTitle">Motor Türüne Göre Rotalar</h2>
+                    <p id="activeRouteCount" style="color: var(--text-muted); font-size: 0.9rem;">Rotalar listeleniyor...</p>
+                </div>
+                <button type="button" class="btn btn-primary btn-draw-route" onclick="openRouteBuilderModal()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    <span data-i18n="navDrawRoute">Rota Çiz</span>
+                </button>
+            </div>
+
+            <!-- Compact Horizontal Motorcycle Type Filter Pills -->
+            <div class="bike-type-pills" id="bikeTypeSection" role="tablist" aria-label="Motosiklet Türleri">
+                <button type="button" class="bike-tab-btn active" data-category="all" onclick="setBikeCategoryFilter('all')">
+                    <img src="assets/icons/cat_all_clean.png" alt="" class="bike-pill-icon" />
+                    <span data-i18n="tabAllTitle">Tüm Rotalar</span>
+                </button>
+                <button type="button" class="bike-tab-btn" data-category="touring-chopper" onclick="setBikeCategoryFilter('touring-chopper')">
+                    <img src="assets/icons/cat_naked_clean.png" alt="" class="bike-pill-icon" />
+                    <span data-i18n="tabNakedTitle">Naked / Streetfighter</span>
+                </button>
+                <button type="button" class="bike-tab-btn" data-category="racing" onclick="setBikeCategoryFilter('racing')">
+                    <img src="assets/icons/cat_racing_clean.png" alt="" class="bike-pill-icon" />
+                    <span data-i18n="tabRacingTitle">Racing / Supersport</span>
+                </button>
+                <button type="button" class="bike-tab-btn" data-category="cross-enduro" onclick="setBikeCategoryFilter('cross-enduro')">
+                    <img src="assets/icons/cat_cross_clean.png" alt="" class="bike-pill-icon" />
+                    <span data-i18n="tabCrossTitle">Cross / Enduro</span>
+                </button>
+                <button type="button" class="bike-tab-btn" data-category="adventure" onclick="setBikeCategoryFilter('adventure')">
+                    <img src="assets/icons/cat_adventure_trans.png" alt="" class="bike-pill-icon" />
+                    <span data-i18n="tabAdventureTitle">Adventure / Touring</span>
+                </button>
+            </div>
+
+            <!-- Unified 1-Row Search & Filter Bar -->
+            <div class="filter-bar-section" id="filterBarSection">
+                <div class="filter-card">
+                    <div class="search-box">
+                        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><path d="M20 20L16.4 16.4"/></svg>
+                        <input type="text" id="searchInput" class="search-input" data-i18n-placeholder="searchPlaceholder" placeholder="Rota, şehir, zemin veya mola yeri ara..." />
+                    </div>
+
+                    <div class="filter-select-group">
+                        <select id="filterRegion" class="filter-select">
+                            <option value="all" data-i18n="filterAllCountries">Tüm Ülkeler</option>
+                            <option value="Türkiye" data-i18n="filterTurkey">Türkiye</option>
+                            <option value="İtalya" data-i18n="filterItaly">İtalya</option>
+                            <option value="Romanya" data-i18n="filterRomania">Romanya</option>
+                            <option value="ABD" data-i18n="filterUSA">ABD</option>
+                            <option value="Fas" data-i18n="filterMorocco">Fas</option>
+                            <option value="Norveç" data-i18n="filterNorway">Norveç</option>
+                            <option value="Avusturya" data-i18n="filterAustria">Avusturya</option>
+                        </select>
+
+                        <select id="filterDifficulty" class="filter-select">
+                            <option value="all" data-i18n="filterAllDifficulties">Tüm Zorluk Seviyeleri</option>
+                            <option value="Başlangıç" data-i18n="filterBeginner">Başlangıç Seviye</option>
+                            <option value="Orta" data-i18n="filterMedium">Orta Seviye</option>
+                            <option value="Usta" data-i18n="filterMaster">Usta Seviye</option>
+                            <option value="Efsane" data-i18n="filterLegendary">Efsane Seviye</option>
+                        </select>
                     </div>
                 </div>
             </div>
-            <div class="hero-slider-nav">
-                <button class="hero-slider-arrow prev" id="heroSliderPrevBtn" onclick="prevHeroSlide()" aria-label="Önceki Rota">
-                    <i class="fa-solid fa-chevron-left"></i>
-                </button>
-                <div class="hero-slider-dots" id="heroSliderDots"></div>
-                <button class="hero-slider-arrow next" id="heroSliderNextBtn" onclick="nextHeroSlide()" aria-label="Sonraki Rota">
-                    <i class="fa-solid fa-chevron-right"></i>
-                </button>
+
+            <!-- Route Cards Grid -->
+            <div class="routes-grid" id="routesGrid">
+                <!-- Dynamic Route Cards injected by app.js -->
             </div>
-        </div>
-    </section>
+        </section>
 
-    <!-- Motorcycle Category Selector Section -->
-    <section class="bike-type-section" id="bikeTypeSection">
-        <div class="bike-type-header">
-            <h2 data-i18n="bikeTypeHeaderTitle"><i class="fa-solid fa-helmet-safety" style="color: var(--primary);"></i> Hangi Motosikleti Sürüyorsunuz?</h2>
-            <p data-i18n="bikeTypeHeaderDesc">Sürüş tarzınıza ve motosiklet tipinize uygun özel zemin, viraj ve mola mekanlı rotaları süzün.</p>
-        </div>
-
-        <div class="bike-type-grid">
-            <button class="bike-tab-btn active" data-category="all" onclick="setBikeCategoryFilter('all')">
-                <i class="fa-solid fa-globe bike-tab-icon" style="color: #ff6b00;"></i>
-                <div class="bike-tab-title" data-i18n="tabAllTitle">Tüm Rotalar</div>
-                <div class="bike-tab-desc" data-i18n="tabAllDesc">Tüm küresel & yerel rotalar</div>
-            </button>
-
-            <button class="bike-tab-btn" data-category="touring-chopper" onclick="setBikeCategoryFilter('touring-chopper')">
-                <i class="fa-solid fa-motorcycle bike-tab-icon" style="color: #ff9100;"></i>
-                <div class="bike-tab-title" data-i18n="tabNakedTitle">Naked / Streetfighter</div>
-                <div class="bike-tab-desc" data-i18n="tabNakedDesc">Çevik virajlar, rüzgar korumasız orta mesafeler & motorcu kahveleri</div>
-            </button>
-
-            <button class="bike-tab-btn" data-category="racing" onclick="setBikeCategoryFilter('racing')">
-                <i class="fa-solid fa-gauge-high bike-tab-icon" style="color: #d50000;"></i>
-                <div class="bike-tab-title" data-i18n="tabRacingTitle">Racing / Supersport</div>
-                <div class="bike-tab-desc" data-i18n="tabRacingDesc">Pürüzsüz sıcak asfalt & keskin viraj serileri</div>
-            </button>
-
-            <button class="bike-tab-btn" data-category="cross-enduro" onclick="setBikeCategoryFilter('cross-enduro')">
-                <i class="fa-solid fa-mountain bike-tab-icon" style="color: #2e7d32;"></i>
-                <div class="bike-tab-title" data-i18n="tabCrossTitle">Cross / Enduro</div>
-                <div class="bike-tab-desc" data-i18n="tabCrossDesc">Dağlık arazi, toprak, mıcır & çamur patikaları</div>
-            </button>
-
-            <button class="bike-tab-btn" data-category="adventure" onclick="setBikeCategoryFilter('adventure')">
-                <i class="fa-solid fa-compass bike-tab-icon" style="color: #0288d1;"></i>
-                <div class="bike-tab-title" data-i18n="tabAdventureTitle">Adventure / Touring</div>
-                <div class="bike-tab-desc" data-i18n="tabAdventureDesc">Uzun yol, dağ geçitleri & kamp durakları</div>
-            </button>
-        </div>
-    </section>
-
-    <!-- Search & Filter Toolbar Section -->
-    <section class="filter-bar-section" id="filterBarSection">
-        <div class="filter-card">
-            <div class="search-box">
-                <i class="fa-solid fa-magnifying-glass search-icon"></i>
-                <input type="text" id="searchInput" class="search-input" data-i18n-placeholder="searchPlaceholder" placeholder="Naked, Cross, Racing, Şile, Mudanya, Stelvio veya mola yeri ara..." />
+        <!-- Interactive Map & Pitstops Section (Keşfet) -->
+        <section class="home-band-section" id="mapSection">
+            <div class="home-band-header">
+                <div>
+                    <div class="section-kicker" data-i18n="mapSectionKicker">KEŞFET</div>
+                    <h2 data-i18n="mapSectionTitle">Harita &amp; Motorcu Mola Noktaları</h2>
+                    <p data-i18n="mapSectionDesc">Harita üzerindeki mola kahveleri, yakıt ikmali ve seyir noktalarını keşfedin.</p>
+                </div>
             </div>
-
-            <div class="filter-select-group">
-                <select id="filterRegion" class="filter-select">
-                    <option value="all" data-i18n="filterAllCountries">Tüm Ülkeler</option>
-                    <option value="Türkiye" data-i18n="filterTurkey">Türkiye 🇹🇷</option>
-                    <option value="İtalya" data-i18n="filterItaly">İtalya 🇮🇹</option>
-                    <option value="Romanya" data-i18n="filterRomania">Romanya 🇷🇴</option>
-                    <option value="ABD" data-i18n="filterUSA">ABD 🇺🇸</option>
-                    <option value="Fas" data-i18n="filterMorocco">Fas 🇲🇦</option>
-                    <option value="Norveç" data-i18n="filterNorway">Norveç 🇳🇴</option>
-                    <option value="Avusturya" data-i18n="filterAustria">Avusturya 🇦🇹</option>
-                </select>
-
-                <select id="filterDifficulty" class="filter-select">
-                    <option value="all" data-i18n="filterAllDifficulties">Tüm Zorluk Seviyeleri</option>
-                    <option value="Başlangıç" data-i18n="filterBeginner">Başlangıç Seviye</option>
-                    <option value="Orta" data-i18n="filterMedium">Orta Seviye</option>
-                    <option value="Usta" data-i18n="filterMaster">Usta Seviye</option>
-                    <option value="Efsane" data-i18n="filterLegendary">Efsane Seviye</option>
-                </select>
+            <div class="map-wrapper">
+                <div id="leafletMap"></div>
             </div>
-        </div>
-    </section>
+        </section>
 
-    <!-- Main Section: Interactive Leaflet Map -->
-    <main class="main-container">
-        <div class="section-header" id="mapSection">
-            <div>
-                <h2 class="section-title" data-i18n="mapSectionTitle"><i class="fa-solid fa-earth-americas"></i> Harita & Motorcu Mola Noktaları</h2>
-                <p style="color: var(--text-muted); font-size: 0.9rem;" data-i18n="mapSectionDesc">Haritadaki ☕ (Çay/Kahve Molası), ⛽ (İkmal) ve 📸 (Seyir Noktası) pinlerine tıklayarak motorcu buluşma yerlerini görün.</p>
-            </div>
-        </div>
-
-        <div class="map-wrapper">
-            <div id="leafletMap"></div>
-        </div>
-
-        <!-- Route Cards Grid -->
-        <div class="section-header" id="routesSection">
-            <div>
-                <h2 class="section-title" data-i18n="routesSectionTitle"><i class="fa-solid fa-route"></i> Motor Türüne Özel Rotalar</h2>
-                <p style="color: var(--text-muted); font-size: 0.9rem;" id="activeRouteCount">Rotalar listeleniyor...</p>
-            </div>
-        </div>
-
-        <div class="routes-grid" id="routesGrid">
-            <!-- Dynamic Route Cards injected by app.js -->
-        </div>
-
-        <!-- Clean Call-To-Action Banner for Route Builder (Main page stays neat & uncluttered) -->
-        <div class="builder-cta-banner">
+        <!-- Route Builder Editorial CTA -->
+        <section class="builder-cta-banner">
             <div class="builder-cta-content">
                 <div class="builder-cta-icon">
-                    <i class="fa-solid fa-pen-ruler"></i>
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="6" cy="18" r="2.5"/>
+                        <circle cx="18" cy="6" r="2.5"/>
+                        <path d="M8.5 18H13a3 3 0 0 0 3-3V9a3 3 0 0 1 2-2.83"/>
+                    </svg>
                 </div>
                 <div>
                     <h3 class="builder-cta-title" data-i18n="builderCtaTitle">Kendi Motosiklet Rotanı Çizmek İster misin?</h3>
-                    <p class="builder-cta-desc" data-i18n="builderCtaDesc">Haritada harici tam ekran rota çiziciyi açın, duraklarınızı belirleyin, gerçek karayolu navigasyonuyla rotanızı oluşturup GPX olarak indirin!</p>
+                    <p class="builder-cta-desc" data-i18n="builderCtaDesc">Gerçek karayolu navigasyonuyla duraklarını belirle, rotanı çiz ve GPX dosyası olarak bilgisayarına indir.</p>
                 </div>
             </div>
-            <button class="btn btn-primary" style="padding: 0.85rem 1.8rem; font-size: 1rem; border-radius: var(--radius-md);" onclick="openRouteBuilderModal()" data-i18n="builderCtaBtn">
-                <i class="fa-solid fa-route"></i> Rota Çiziciyi Aç
+            <button class="btn btn-primary" style="padding: 0.85rem 1.65rem; font-size: 0.94rem; white-space: nowrap;" onclick="openRouteBuilderModal()" data-i18n="builderCtaBtn">
+                Rota Çiziciyi Aç
             </button>
-        </div>
+        </section>
+
+        <!-- Community Section (Topluluk) -->
+        <section class="home-band-section" id="communitySection">
+            <div class="home-band-header">
+                <div>
+                    <div class="section-kicker" data-i18n="communityKicker">TOPLULUK</div>
+                    <h2 data-i18n="communityTitle">Sürüş Ekipleri, Puanlar &amp; Deneyimler</h2>
+                    <p data-i18n="communityDesc">Bölgesel sürüş gruplarına katıl, XP sıralamasında yüksel ve toplulukla sürüş kayıtlarını paylaş.</p>
+                </div>
+                <button type="button" class="btn btn-secondary" onclick="openCrewsModal()" data-i18n="communityCtaBtn">
+                    <i class="fa-solid fa-users"></i> Sürüş Ekiplerini Aç
+                </button>
+            </div>
+            <div class="community-grid">
+                <article class="surface-card">
+                    <div class="surface-card-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    </div>
+                    <h3 data-i18n="commCard1Title">Bölgesel Sürüş Ekipleri</h3>
+                    <p data-i18n="commCard1Desc">Naked, Enduro, Racing veya Touring gruplarına katıl, davet linkiyle ekibini kur ve hafta sonu sürüşlerini planla.</p>
+                    <button type="button" class="btn btn-secondary" onclick="openCrewsModal()" data-i18n="commCard1Btn">Ekipleri Görüntüle</button>
+                </article>
+                <article class="surface-card">
+                    <div class="surface-card-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+                    </div>
+                    <h3 data-i18n="commCard2Title">XP &amp; Sürüş Sıralaması</h3>
+                    <p data-i18n="commCard2Desc">Tamamladığın rotalarla XP puanı topla, rozetler kazan ve motor kategorine göre liderlik tablosunda yerini al.</p>
+                    <button type="button" class="btn btn-secondary" onclick="openLeaderboardModal()" data-i18n="commCard2Btn">Sıralamayı Aç</button>
+                </article>
+                <article class="surface-card">
+                    <div class="surface-card-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+                    </div>
+                    <h3 data-i18n="commCard3Title">Sürüş Kaydı &amp; Yorumlar</h3>
+                    <p data-i18n="commCard3Desc">Sürüş sürelerini ve mola deneyimlerini kaydet; diğer sürücülerin rota değerlendirmelerini incele.</p>
+                    <button type="button" class="btn btn-secondary" onclick="openLogRideModal()" data-i18n="commCard3Btn">Sürüş Kaydet</button>
+                </article>
+            </div>
+        </section>
+
+        <!-- Guide & Riding Articles Section (Rehber) -->
+        <section class="home-band-section" id="guideSection">
+            <div class="home-band-header">
+                <div>
+                    <div class="section-kicker" data-i18n="guideKicker">REHBER &amp; SÜRÜŞ YAZILARI</div>
+                    <h2 data-i18n="guideTitle">Yola Çıkmadan Önce Bilmen Gerekenler</h2>
+                    <p data-i18n="guideDesc">GPX kullanımı, periyodik bakım takibi ve güvenli viraj sürüşü üzerine pratik rehberler.</p>
+                </div>
+                <a href="profile.html" class="btn btn-secondary" data-i18n="guideCtaBtn">
+                    <i class="fa-solid fa-wrench"></i> Garaj &amp; Bakım Takibi
+                </a>
+            </div>
+            <div class="guide-grid">
+                <article class="surface-card">
+                    <div class="guide-card-img-wrap">
+                        <img src="assets/img_naked_coast.jpg" alt="Kıyı ve Virajlı Rota Sürüş Rehberi" />
+                    </div>
+                    <span class="surface-card-meta"><i class="fa-solid fa-route"></i> <span data-i18n="guideCard1Tag">Rota &amp; GPX</span></span>
+                    <h3 data-i18n="guideCard1Title">GPX Dosyası Nasıl Kullanılır?</h3>
+                    <p data-i18n="guideCard1Desc">RotaMoto’dan indirdiğin .gpx dosyalarını Rota Çizici ile haritada görüntüle veya navigasyon uygulamana aktar.</p>
+                </article>
+                <article class="surface-card">
+                    <div class="guide-card-img-wrap">
+                        <img src="assets/img_cross_enduro.jpg" alt="Periyodik Yağ ve Ağır Bakım Kontrolü" />
+                    </div>
+                    <span class="surface-card-meta"><i class="fa-solid fa-oil-can"></i> <span data-i18n="guideCard2Tag">Bakım Takibi</span></span>
+                    <h3 data-i18n="guideCard2Title">Yağ &amp; Ağır Bakım Aralıkları</h3>
+                    <p data-i18n="guideCard2Desc">Garajım sekmesinde her motosikletin güncel kilometresini takip ederek yaklaşan yağ ve servis bakımlarını kaçırma.</p>
+                </article>
+                <article class="surface-card">
+                    <div class="guide-card-img-wrap">
+                        <img src="assets/img_adventure_pitstop.jpg" alt="Motosiklet Koruma Ekipmanları Rehberi" />
+                    </div>
+                    <span class="surface-card-meta"><i class="fa-solid fa-shield-halved"></i> <span data-i18n="guideCard3Tag">Ekipman &amp; Güvenlik</span></span>
+                    <h3 data-i18n="guideCard3Title">Mevsime Göre Ekipman Seçimi</h3>
+                    <p data-i18n="guideCard3Desc">Kask, mont, eldiven, bot ve interkom envanterini profilinde sakla; uzun turlarda mola noktalarını planla.</p>
+                </article>
+            </div>
+        </section>
+
+        <!-- About Strip (Hakkımızda) -->
+        <section class="about-band" id="aboutSection">
+            <div>
+                <div class="section-kicker" data-i18n="aboutKicker">HAKKIMIZDA</div>
+                <h2 data-i18n="aboutTitle">Sürücüler İçin Tek Çatı Altında Rota, Garaj ve Topluluk</h2>
+                <p data-i18n="aboutDesc">RotaMoto; Türkiye ve Avrupa’nın virajlı yollarını, motorcu mola noktalarını, gerçek karayolu GPX planlamasını, kişisel motosiklet garajını ve bakım takibini bir araya getiren bağımsız motosiklet platformudur.</p>
+            </div>
+            <div class="about-pillars">
+                <div class="about-pillar">
+                    <strong data-i18n="aboutPillar1Title">Gerçek Yol &amp; GPX</strong>
+                    <span data-i18n="aboutPillar1Desc">OSRM karayolu çizimi, GPX içe/dışa aktarma</span>
+                </div>
+                <div class="about-pillar">
+                    <strong data-i18n="aboutPillar2Title">Çoklu Garaj</strong>
+                    <span data-i18n="aboutPillar2Desc">Her motosiklet için ayrı km ve bakım kaydı</span>
+                </div>
+                <div class="about-pillar">
+                    <strong data-i18n="aboutPillar3Title">Mola Noktaları</strong>
+                    <span data-i18n="aboutPillar3Desc">Kahve, yakıt, seyir ve kamp durakları</span>
+                </div>
+                <div class="about-pillar">
+                    <strong data-i18n="aboutPillar4Title">Sürüş Ekipleri</strong>
+                    <span data-i18n="aboutPillar4Desc">Davetli gruplar, XP sıralaması ve rozetler</span>
+                </div>
+            </div>
+        </section>
     </main>
 
     <!-- Footer -->
     <footer class="footer">
         <div class="footer-container">
             <!-- Brand & Description -->
-            <div class="footer-col" style="flex: 1.4; min-width: 280px;">
-                <a href="#" class="logo" style="margin-bottom: 0.85rem; display: inline-flex;">
-                    <div class="logo-icon"><i class="fa-solid fa-motorcycle"></i></div>
-                    <div class="logo-text">ROTA<span>MOTO</span></div>
+            <div class="footer-col" style="flex: 1.4; min-width: 260px;">
+                <a href="#" class="logo logo-ref" style="margin-bottom: 0.9rem; display: inline-flex;">
+                    <svg class="logo-mountain-svg" width="34" height="22" viewBox="0 0 42 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <path d="M2 25L12.5 7L19 17.5L27 4L40 25" stroke="#FF8A00" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M9.5 25L16.5 14L22.5 23L29 12.5L36.5 25" stroke="#FFB347" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+                    </svg>
+                    <span class="logo-wordmark">RotaMoto</span>
                 </a>
                 <p style="font-size: 0.88rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 1.2rem;" data-i18n="footerDesc">
                     Naked, Cross, Racing ve Adventure motor sürücüleri için rota ve mola mekanı buluşma platformu.
@@ -344,6 +541,8 @@
                     <li><a href="#routesSection" data-i18n="footerLinkRoutes"><i class="fa-solid fa-angle-right" style="font-size: 0.75rem; color: var(--primary);"></i> Rotalar & Mekanlar</a></li>
                     <li><a href="javascript:void(0)" onclick="openRouteBuilderModal()" data-i18n="footerLinkRouteBuilder"><i class="fa-solid fa-angle-right" style="font-size: 0.75rem; color: var(--primary);"></i> Kendi Rotanı Çiz</a></li>
                     <li><a href="javascript:void(0)" onclick="openLeaderboardModal()" data-i18n="footerLinkRideScores"><i class="fa-solid fa-angle-right" style="font-size: 0.75rem; color: var(--primary);"></i> Sürüş Puanları</a></li>
+                    <li><a href="profile.html"><i class="fa-solid fa-id-badge" style="font-size: 0.75rem; color: var(--primary);"></i> Garajım & Sürücü Profili</a></li>
+                    <li><a href="admin.html" target="_blank" data-i18n="footerLinkAdmin"><i class="fa-solid fa-shield-halved" style="font-size: 0.75rem; color: var(--accent-gold);"></i> Admin Paneli</a></li>
                 </ul>
             </div>
 
@@ -410,7 +609,7 @@
                         
                         <div class="form-group">
                             <label class="form-label" for="newRouteTitle" data-i18n="builderInputTitle">Rota Başlığı</label>
-                            <input type="text" id="newRouteTitle" class="form-input" placeholder="Örn: İzmir Karaburun Naked Rotası" />
+                            <input type="text" id="newRouteTitle" class="form-input" data-i18n-placeholder="builderTitlePh" placeholder="Örn: İzmir Karaburun Naked Rotası" />
                         </div>
 
                         <!-- Motor Türü Seçici -->
@@ -428,20 +627,20 @@
                             <div class="form-group">
                                 <label class="form-label" for="newRouteRegion" data-i18n="builderInputRegion">Bölge / Şehir</label>
                                 <select id="newRouteRegion" class="form-select">
-                                    <option value="Türkiye 🇹🇷">Türkiye 🇹🇷</option>
-                                    <option value="İtalya 🇮🇹">İtalya 🇮🇹</option>
-                                    <option value="Romanya 🇷🇴">Romanya 🇷🇴</option>
-                                    <option value="Diğer Dünya">Diğer Dünya</option>
+                                    <option value="Türkiye 🇹🇷" data-i18n="filterTurkey">Türkiye</option>
+                                    <option value="İtalya 🇮🇹" data-i18n="filterItaly">İtalya</option>
+                                    <option value="Romanya 🇷🇴" data-i18n="filterRomania">Romanya</option>
+                                    <option value="Diğer Dünya" data-i18n="optWorldOther">Diğer Dünya</option>
                                 </select>
                             </div>
 
                             <div class="form-group">
                                 <label class="form-label" for="newRouteDifficulty" data-i18n="builderInputDifficulty">Zorluk</label>
                                 <select id="newRouteDifficulty" class="form-select">
-                                    <option value="Başlangıç">Başlangıç</option>
-                                    <option value="Orta" selected>Orta</option>
-                                    <option value="Usta">Usta</option>
-                                    <option value="Efsane">Efsane</option>
+                                    <option value="Başlangıç" data-i18n="filterBeginner">Başlangıç</option>
+                                    <option value="Orta" selected data-i18n="filterMedium">Orta</option>
+                                    <option value="Usta" data-i18n="filterMaster">Usta</option>
+                                    <option value="Efsane" data-i18n="filterLegendary">Efsane</option>
                                 </select>
                             </div>
                         </div>
@@ -488,7 +687,11 @@
                             </div>
                         </div>
 
+                        <input type="file" id="gpxImportInput" accept=".gpx,application/gpx+xml,text/xml" style="display: none;" onchange="importGPXFile(this)">
                         <div style="display: flex; gap: 0.5rem; margin-top: auto; flex-wrap: wrap;">
+                            <button type="button" class="btn btn-secondary" style="flex: 1; min-width: 110px;" onclick="triggerGPXImport()">
+                                <i class="fa-solid fa-file-import"></i> <span data-i18n="builderImportGpxBtn">GPX İçe Aktar</span>
+                            </button>
                             <button class="btn btn-secondary" style="flex: 1; min-width: 90px;" onclick="removeLastWaypoint()" data-i18n="builderRemoveLastBtn">
                                 <i class="fa-solid fa-delete-left"></i> Geri Al
                             </button>
@@ -558,82 +761,114 @@
         <div class="modal-container" style="max-width: 440px; padding: 1.8rem;">
             <button class="modal-close-btn" onclick="closeAuthModal()"><i class="fa-solid fa-xmark"></i></button>
 
-            <div style="text-align: center; margin-bottom: 1.5rem;">
-                <div class="logo-icon" style="margin: 0 auto 0.8rem auto;"><i class="fa-solid fa-motorcycle"></i></div>
-                <h3 style="font-family: var(--font-heading); font-size: 1.5rem; font-weight: 800; color: var(--text-main);">Sürücü Kulübüne Katılın</h3>
-                <p style="font-size: 0.85rem; color: var(--text-muted);">Sürüş sürelerinizi kaydedin, liderlik tablosunda yarışın ve XP puan kazanın!</p>
+            <div style="text-align: center; margin-bottom: 1.4rem;">
+                <div style="display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem; margin-bottom: 0.75rem;">
+                    <svg class="logo-mountain-svg" width="38" height="26" viewBox="0 0 42 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <path d="M2 25L12.5 7L19 17.5L27 4L40 25" stroke="#FF8A00" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M9.5 25L16.5 14L22.5 23L29 12.5L36.5 25" stroke="#FFB347" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+                    </svg>
+                    <span class="logo-wordmark" style="font-size: 1.35rem;">RotaMoto</span>
+                </div>
+                <h3 data-i18n="authModalTitle" style="font-family: var(--font-heading); font-size: 1.45rem; font-weight: 800; color: var(--text-main);">Sürücü Kulübüne Katılın</h3>
+                <p data-i18n="authModalSubtitle" style="font-size: 0.85rem; color: var(--text-muted);">Sürüş sürelerinizi kaydedin, liderlik tablosunda yarışın ve XP puan kazanın!</p>
             </div>
 
             <!-- Auth Tabs -->
             <div class="auth-tabs">
-                <button class="auth-tab-btn active" id="tabLoginBtn" onclick="switchAuthTab('login')">Giriş Yap</button>
-                <button class="auth-tab-btn" id="tabRegisterBtn" onclick="switchAuthTab('register')">Kayıt Ol</button>
+                <button class="auth-tab-btn active" id="tabLoginBtn" onclick="switchAuthTab('login')" data-i18n="authTabLogin"><i class="fa-solid fa-right-to-bracket"></i> Giriş Yap</button>
+                <button class="auth-tab-btn" id="tabRegisterBtn" onclick="switchAuthTab('register')" data-i18n="authTabRegister"><i class="fa-solid fa-user-plus"></i> Kayıt Ol</button>
+                <button class="auth-tab-btn" id="tabAdminBtn" onclick="switchAuthTab('admin')" data-i18n="authTabAdmin"><i class="fa-solid fa-shield-halved"></i> Admin</button>
             </div>
 
-            <!-- Login Form (İsim + Şifre) -->
+            <!-- Login Form (E-posta + Şifre) -->
             <form id="authLoginForm" onsubmit="handleAuthLogin(event, this)">
                 <div class="form-group" style="margin-bottom: 0.9rem;">
-                    <label class="form-label" for="loginIdentifier">
-                        <i class="fa-solid fa-user" style="color: var(--primary); margin-right: 4px;"></i> İsim / Sürücü Adı
+                    <label class="form-label" for="loginIdentifier" data-i18n="authEmailLabel">
+                        <i class="fa-solid fa-envelope" style="color: var(--primary); margin-right: 4px;"></i> E-Posta Adresi
                     </label>
-                    <input type="text" id="loginIdentifier" name="identifier" class="form-input" required placeholder="Örn: Can 'Rider' Yılmaz" value="Can 'Rider' Yılmaz" autocomplete="username" />
+                    <input type="email" id="loginIdentifier" name="identifier" class="form-input" required placeholder="ornek@rotamoto.com" autocomplete="email" />
                 </div>
                 <div class="form-group" style="margin-bottom: 1.2rem;">
-                    <label class="form-label" for="loginPassword">
+                    <label class="form-label" for="loginPassword" data-i18n="authPasswordLabel">
                         <i class="fa-solid fa-lock" style="color: var(--primary); margin-right: 4px;"></i> Şifre
                     </label>
                     <div class="password-input-wrapper">
-                        <input type="password" id="loginPassword" name="password" class="form-input" required placeholder="••••••••" value="123" autocomplete="current-password" />
+                        <input type="password" id="loginPassword" name="password" class="form-input" required placeholder="••••••••" autocomplete="current-password" />
                         <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('loginPassword', this)" title="Şifreyi Göster/Gizle" aria-label="Şifreyi Göster/Gizle">
                             <i class="fa-solid fa-eye"></i>
                         </button>
                     </div>
                 </div>
-                <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">
+                <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;" data-i18n="authLoginSubmit">
                     <i class="fa-solid fa-right-to-bracket"></i> Giriş Yap
                 </button>
             </form>
 
-            <!-- Register Form (Mail + İsim + Şifre) -->
+            <!-- Register Form (Ad + Soyad + E-posta + Şifre + Şifre Onayı) -->
             <form id="authRegisterForm" style="display: none;" onsubmit="handleAuthRegister(event, this)">
+                <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.7rem; margin-bottom: 0.85rem;">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label class="form-label" for="registerFirstName" data-i18n="authFirstNameLabel">
+                            <i class="fa-solid fa-user" style="color: var(--primary); margin-right: 4px;"></i> Ad
+                        </label>
+                        <input type="text" id="registerFirstName" name="firstName" class="form-input" required data-i18n-placeholder="authFirstNamePh" placeholder="Adınız" autocomplete="given-name" />
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label class="form-label" for="registerLastName" data-i18n="authLastNameLabel">
+                            <i class="fa-solid fa-user" style="color: var(--primary); margin-right: 4px;"></i> Soyad
+                        </label>
+                        <input type="text" id="registerLastName" name="lastName" class="form-input" required data-i18n-placeholder="authLastNamePh" placeholder="Soyadınız" autocomplete="family-name" />
+                    </div>
+                </div>
                 <div class="form-group" style="margin-bottom: 0.85rem;">
-                    <label class="form-label" for="registerEmail">
-                        <i class="fa-solid fa-envelope" style="color: var(--primary); margin-right: 4px;"></i> E-Posta (Mail)
+                    <label class="form-label" for="registerEmail" data-i18n="authEmailLabel">
+                        <i class="fa-solid fa-envelope" style="color: var(--primary); margin-right: 4px;"></i> E-Posta Adresi
                     </label>
                     <input type="email" id="registerEmail" name="email" class="form-input" required placeholder="ornek@rotamoto.com" autocomplete="email" />
                 </div>
                 <div class="form-group" style="margin-bottom: 0.85rem;">
-                    <label class="form-label" for="registerUsername">
-                        <i class="fa-solid fa-user-tag" style="color: var(--primary); margin-right: 4px;"></i> İsim (Sürücü Adı)
-                    </label>
-                    <input type="text" id="registerUsername" name="username" class="form-input" required placeholder="Örn: Burak Yılmaz veya Apex Rider" autocomplete="name" />
-                </div>
-                <div class="form-group" style="margin-bottom: 1.2rem;">
-                    <label class="form-label" for="registerPassword">
+                    <label class="form-label" for="registerPassword" data-i18n="authPasswordLabel">
                         <i class="fa-solid fa-key" style="color: var(--primary); margin-right: 4px;"></i> Şifre
                     </label>
                     <div class="password-input-wrapper">
-                        <input type="password" id="registerPassword" name="password" class="form-input" required minlength="3" placeholder="••••••••" autocomplete="new-password" />
+                        <input type="password" id="registerPassword" name="password" class="form-input" required minlength="6" data-i18n-placeholder="authPasswordMinPh" placeholder="En az 6 karakter" autocomplete="new-password" />
                         <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('registerPassword', this)" title="Şifreyi Göster/Gizle" aria-label="Şifreyi Göster/Gizle">
                             <i class="fa-solid fa-eye"></i>
                         </button>
                     </div>
-                    <div style="margin-top: 0.45rem; font-size: 0.76rem; color: var(--text-muted); display: flex; align-items: center; gap: 0.4rem;">
-                        <i class="fa-solid fa-shield-halved" style="color: #10b981;"></i>
-                        <span>Şifreniz <strong>SHA-256</strong> hash yasasına uygun şekilde şifrelenerek saklanır.</span>
+                </div>
+                <div class="form-group" style="margin-bottom: 1.1rem;">
+                    <label class="form-label" for="registerPasswordConfirm" data-i18n="authPasswordConfirmLabel">
+                        <i class="fa-solid fa-shield-check" style="color: #10b981; margin-right: 4px;"></i> Şifre Tekrar
+                    </label>
+                    <div class="password-input-wrapper">
+                        <input type="password" id="registerPasswordConfirm" name="passwordConfirm" class="form-input" required minlength="6" data-i18n-placeholder="authPasswordConfirmPh" placeholder="Şifreyi tekrar girin" autocomplete="new-password" />
+                        <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('registerPasswordConfirm', this)" title="Şifreyi Göster/Gizle" aria-label="Şifreyi Göster/Gizle">
+                            <i class="fa-solid fa-eye"></i>
+                        </button>
                     </div>
                 </div>
-                <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">
-                    <i class="fa-solid fa-user-plus"></i> Kayıt Ol & Başla
+                <div style="margin-bottom: 1rem; font-size: 0.76rem; color: var(--text-muted); display: flex; align-items: center; gap: 0.4rem; background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.2); padding: 0.5rem 0.7rem; border-radius: var(--radius-sm);">
+                    <i class="fa-solid fa-shield-halved" style="color: #10b981;"></i>
+                    <span data-i18n="authSha256Note">Şifreniz <strong>SHA-256</strong> hash ile güvenle şifrelenerek saklanır.</span>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;" data-i18n="authRegisterSubmit">
+                    <i class="fa-solid fa-user-plus"></i> Hesap Oluştur
                 </button>
             </form>
 
-            <div style="margin-top: 1.5rem; border-top: 1px dashed var(--border-glass); padding-top: 1rem;">
-                <span style="font-size: 0.78rem; color: var(--text-dim); display: block; text-align: center; margin-bottom: 0.6rem;">Hızlı Demo Sürücü Girişi (Tek Tıkla Dene):</span>
-                <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                    <button class="btn btn-secondary" style="flex: 1; padding: 0.35rem 0.6rem; font-size: 0.78rem;" onclick="quickDemoLogin('u_can_rider')">🛵 Can (Naked)</button>
-                    <button class="btn btn-secondary" style="flex: 1; padding: 0.35rem 0.6rem; font-size: 0.78rem;" onclick="quickDemoLogin('u_kaan_apex')">🏎️ Kaan (Apex)</button>
+            <!-- Dedicated Admin Login Section -->
+            <div id="authAdminPanel" style="display: none; padding: 0.75rem 0 0.25rem; text-align: center;">
+                <div style="width: 48px; height: 48px; margin: 0 auto 0.85rem; border-radius: 12px; background: rgba(255, 138, 0, 0.12); border: 1px solid rgba(255, 138, 0, 0.35); color: #FF8A00; display: inline-flex; align-items: center; justify-content: center;">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                 </div>
+                <h4 data-i18n="authAdminTitle" style="font-family: var(--font-heading); font-size: 1.1rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.4rem;">Yönetici Girişi</h4>
+                <p data-i18n="authAdminDesc" style="font-size: 0.84rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 1.25rem;">
+                    Rota onayları, üye yönetimi, destek talepleri ve platform istatistikleri için ayrı yönetici giriş ekranını açın.
+                </p>
+                <a href="admin.html" class="btn btn-primary" style="width: 100%; justify-content: center; text-decoration: none;" data-i18n="authAdminBtn">
+                    Admin Paneline Geç →
+                </a>
             </div>
         </div>
     </div>
@@ -646,7 +881,7 @@
             <div style="display: flex; align-items: center; gap: 0.8rem; margin-bottom: 1.2rem;">
                 <div class="logo-icon" style="width: 42px; height: 42px; font-size: 1.2rem; flex-shrink: 0;"><i class="fa-solid fa-stopwatch"></i></div>
                 <div>
-                    <h3 style="font-family: var(--font-heading); font-size: 1.3rem; font-weight: 800; color: var(--text-main);">Sürüş Süreni Kaydet</h3>
+                    <h3 data-i18n="logRideTitle" style="font-family: var(--font-heading); font-size: 1.3rem; font-weight: 800; color: var(--text-main);">Sürüş Süreni Kaydet</h3>
                     <p style="font-size: 0.82rem; color: var(--primary); font-weight: 700;" id="logRideRouteTitle">Rota</p>
                 </div>
             </div>
@@ -656,21 +891,21 @@
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-bottom: 1rem;">
                     <div class="form-group">
-                        <label class="form-label">Sürüş Süresi (Saat)</label>
+                        <label class="form-label" data-i18n="logRideHoursLabel">Sürüş Süresi (Saat)</label>
                         <input type="number" id="logRideHours" class="form-input" min="0" max="48" value="1" placeholder="Saat" />
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Sürüş Süresi (Dakika)</label>
+                        <label class="form-label" data-i18n="logRideMinsLabel">Sürüş Süresi (Dakika)</label>
                         <input type="number" id="logRideMins" class="form-input" min="0" max="59" value="15" placeholder="Dakika" />
                     </div>
                 </div>
 
                 <div class="form-group" style="margin-bottom: 1.2rem;">
-                    <label class="form-label">Sürüş Notun & Tecrüben (İsteğe Bağlı)</label>
-                    <textarea id="logRideNotes" class="form-textarea" rows="3" placeholder="Yol durumu, asfalt tutuşu, hava sıcaklığı veya viraj hissiyatı hakkında not düşün..."></textarea>
+                    <label class="form-label" data-i18n="logRideNotesLabel">Sürüş Notun & Tecrüben (İsteğe Bağlı)</label>
+                    <textarea id="logRideNotes" class="form-textarea" rows="3" data-i18n-placeholder="logRideNotesPh" placeholder="Yol durumu, asfalt tutuşu, hava sıcaklığı veya viraj hissiyatı hakkında not düşün..."></textarea>
                 </div>
 
-                <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 0.8rem;">
+                <button type="submit" class="btn btn-primary" data-i18n="logRideSubmitBtn" style="width: 100%; justify-content: center; padding: 0.8rem;">
                     <i class="fa-solid fa-trophy"></i> Süreyi Kaydet & XP Puan Kazan
                 </button>
             </form>
@@ -691,8 +926,8 @@
             <div style="display: flex; align-items: center; gap: 0.8rem; margin-bottom: 1.2rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 0.8rem;">
                 <div class="logo-icon" style="width: 42px; height: 42px; font-size: 1.2rem; background: linear-gradient(135deg, #ffb700, #ff6b00);"><i class="fa-solid fa-trophy"></i></div>
                 <div>
-                    <h3 style="font-family: var(--font-heading); font-size: 1.35rem; font-weight: 800; color: var(--text-main);">🏆 Şampiyon Sürücüler Tablosu</h3>
-                    <p style="font-size: 0.82rem; color: var(--text-muted);">En yüksek XP puanına sahip motor sürücüleri sıralaması.</p>
+                    <h3 data-i18n="topRidersTitle" style="font-family: var(--font-heading); font-size: 1.35rem; font-weight: 800; color: var(--text-main);">🏆 Şampiyon Sürücüler Tablosu</h3>
+                    <p data-i18n="topRidersSubtitle" style="font-size: 0.82rem; color: var(--text-muted);">En yüksek XP puanına sahip motor sürücüleri sıralaması.</p>
                 </div>
             </div>
 
@@ -719,6 +954,8 @@
     <script src="js/map.js"></script>
     <script src="js/route-builder.js"></script>
     <script src="js/auth.js"></script>
+    <script src="js/crews.js"></script>
+    <script src="js/ai-support.js"></script>
     <script src="js/member-reviews.js"></script>
     <script src="js/app.js"></script>
 </body>

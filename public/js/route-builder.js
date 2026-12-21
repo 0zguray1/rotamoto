@@ -9,6 +9,43 @@ let builderPolylineGlow = null;
 let builderMarkers = [];
 let realRoadDistanceKm = 0;
 let relocatingWaypointIndex = -1; // Haritada konum değiştirme modundaki durak indeksi
+let osrmRequestSeq = 0;
+let osrmAbortController = null;
+let lastRoadGeometrySource = 'none'; // 'osrm' | 'direct' | 'gpx' | 'none'
+
+function setBuilderStatus(state, message) {
+    let el = document.getElementById("builderRouteStatus");
+    if (!el) {
+        const waypointGroup = document.getElementById("builderWaypointList")?.parentElement;
+        if (waypointGroup && waypointGroup.parentElement) {
+            el = document.createElement("div");
+            el.id = "builderRouteStatus";
+            el.style.cssText = "font-size:0.78rem; padding:0.45rem 0.65rem; border-radius:6px; border:1px solid var(--border-glass); display:none; align-items:center; gap:6px; line-height:1.35;";
+            waypointGroup.parentElement.insertBefore(el, waypointGroup);
+        }
+    }
+    if (!el) return;
+    if (!state || state === 'idle' || !message) {
+        el.style.display = "none";
+        el.textContent = "";
+        return;
+    }
+    el.style.display = "flex";
+    el.textContent = message;
+    if (state === 'loading') {
+        el.style.background = "rgba(255, 138, 0, 0.12)";
+        el.style.borderColor = "rgba(255, 138, 0, 0.4)";
+        el.style.color = "var(--primary)";
+    } else if (state === 'warning' || state === 'error') {
+        el.style.background = "rgba(239, 68, 68, 0.12)";
+        el.style.borderColor = "rgba(239, 68, 68, 0.4)";
+        el.style.color = "#ef4444";
+    } else {
+        el.style.background = "rgba(16, 185, 129, 0.12)";
+        el.style.borderColor = "rgba(16, 185, 129, 0.35)";
+        el.style.color = "#10b981";
+    }
+}
 
 function initRouteBuilderMap() {
     const builderMapEl = document.getElementById("builderMap");
@@ -178,7 +215,7 @@ function showRelocateBanner(index) {
     let existingBanner = document.getElementById("relocateStatusBanner");
     if (existingBanner) existingBanner.remove();
 
-    const isEn = (typeof currentLang !== "undefined" && currentLang === "en");
+    const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
     const banner = document.createElement("div");
     banner.id = "relocateStatusBanner";
     banner.className = "relocate-banner";
@@ -258,7 +295,7 @@ function renderAllBuilderMarkers() {
     });
     builderMarkers = [];
 
-    const isEn = (typeof currentLang !== "undefined" && currentLang === "en");
+    const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
 
     builderWaypoints.forEach((wpt, idx) => {
         const markerIndex = idx + 1;
@@ -334,38 +371,60 @@ function renderAllBuilderMarkers() {
     });
 }
 
-// OSRM (Open Source Routing Machine) Gerçek Yol Çekme Fonksiyonu
+// OSRM (Open Source Routing Machine) Gerçek Yol Çekme Fonksiyonu (Yarış durumu & iptal korumalı)
 async function fetchOSRMRealRoadRoute() {
     if (builderWaypoints.length < 2) return;
+
+    const reqId = ++osrmRequestSeq;
+    if (osrmAbortController) {
+        try { osrmAbortController.abort(); } catch (e) {}
+    }
+    osrmAbortController = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
+    setBuilderStatus('loading', isEn ? '⏳ Calculating real road route via OSRM...' : '⏳ OSRM ile gerçek karayolu rotası hesaplanıyor...');
 
     // OSRM lon,lat formatı gerektirir
     const formattedPoints = builderWaypoints.map(wpt => `${getWaypointLng(wpt)},${getWaypointLat(wpt)}`).join(';');
     const url = `https://router.project-osrm.org/route/v1/driving/${formattedPoints}?overview=full&geometries=geojson`;
 
     try {
-        const response = await fetch(url);
-        const data = await response.json();
+        const fetchOpts = osrmAbortController ? { signal: osrmAbortController.signal } : {};
+        const response = await fetch(url, fetchOpts);
+        if (reqId !== osrmRequestSeq) return; // Sıfırlandı veya yeni istek başladı
 
-        if (data.code === 'Ok' && data.routes && data.routes.length > 0) {
+        const data = await response.json();
+        if (reqId !== osrmRequestSeq) return;
+
+        if (data && data.code === 'Ok' && Array.isArray(data.routes) && data.routes.length > 0 && data.routes[0].geometry && Array.isArray(data.routes[0].geometry.coordinates)) {
             const osrmRoute = data.routes[0];
             // GeoJSON coordinates [lon, lat] formatındadır -> [lat, lon] dönüştür
             builderRoadCoordinates = osrmRoute.geometry.coordinates.map(coord => [coord[1], coord[0]]);
             realRoadDistanceKm = Math.round((osrmRoute.distance / 1000) * 10) / 10;
+            lastRoadGeometrySource = 'osrm';
+            setBuilderStatus('ready', isEn ? '✅ Real road route calculated (OSRM).' : '✅ Gerçek karayolu rotası çizildi (OSRM).');
         } else {
             builderRoadCoordinates = builderWaypoints.map(wpt => [getWaypointLat(wpt), getWaypointLng(wpt)]);
             realRoadDistanceKm = calculateHaversineDistance(builderRoadCoordinates);
+            lastRoadGeometrySource = 'direct';
+            setBuilderStatus('warning', isEn ? '⚠️ Road service returned no route; showing approximate direct line.' : '⚠️ Yol servisi rota döndürmedi; duraklar arası kuş uçuşu (tahmini) çizgi gösteriliyor.');
         }
     } catch (e) {
+        if (e && e.name === 'AbortError') return;
+        if (reqId !== osrmRequestSeq) return;
         console.warn("OSRM routing fallback to direct points:", e);
         builderRoadCoordinates = builderWaypoints.map(wpt => [getWaypointLat(wpt), getWaypointLng(wpt)]);
         realRoadDistanceKm = calculateHaversineDistance(builderRoadCoordinates);
+        lastRoadGeometrySource = 'direct';
+        setBuilderStatus('warning', isEn ? '⚠️ Road routing service unavailable; showing approximate direct line.' : '⚠️ Yol servisine ulaşılamadı; duraklar arası kuş uçuşu (tahmini) çizgi gösteriliyor.');
     }
 
+    if (reqId !== osrmRequestSeq) return;
     drawBuilderPolyline();
     updateBuilderMetrics();
 }
 
 function drawBuilderPolyline() {
+    if (!builderMap) return;
     if (builderPolyline) builderMap.removeLayer(builderPolyline);
     if (builderPolylineGlow) builderMap.removeLayer(builderPolylineGlow);
 
@@ -379,16 +438,25 @@ function drawBuilderPolyline() {
         lineJoin: 'round'
     }).addTo(builderMap);
 
-    // ANA CANLI ELEKTRİK MAVİ GERÇEK YOL ÇİZGİSİ
+    // ANA CANLI ELEKTRİK MAVİ YOL ÇİZGİSİ
     builderPolyline = L.polyline(builderRoadCoordinates, {
-        color: '#0066ff',
+        color: lastRoadGeometrySource === 'direct' ? '#f59e0b' : '#0066ff',
         weight: 6,
         opacity: 0.95,
+        dashArray: lastRoadGeometrySource === 'direct' ? '8, 8' : null,
         lineJoin: 'round'
     }).addTo(builderMap);
 }
 
 function resetBuilder() {
+    osrmRequestSeq++;
+    if (osrmAbortController) {
+        try { osrmAbortController.abort(); } catch (e) {}
+        osrmAbortController = null;
+    }
+    lastRoadGeometrySource = 'none';
+    setBuilderStatus('idle', '');
+
     builderWaypoints = [];
     builderRoadCoordinates = [];
     realRoadDistanceKm = 0;
@@ -430,7 +498,7 @@ function calculateHaversineDistance(coords) {
 function updateBuilderMetrics() {
     const distEl = document.getElementById("builderDistance");
     const countEl = document.getElementById("builderPointCount");
-    const isEn = (typeof currentLang !== "undefined" && currentLang === "en");
+    const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
 
     if (distEl) distEl.textContent = `${realRoadDistanceKm} km`;
     if (countEl) countEl.textContent = `${builderWaypoints.length} ${isEn ? 'Stops' : 'Durak'}`;
@@ -442,7 +510,7 @@ function renderBuilderWaypointList() {
     const listEl = document.getElementById("builderWaypointList");
     if (!listEl) return;
 
-    const isEn = (typeof currentLang !== "undefined" && currentLang === "en");
+    const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
 
     if (builderWaypoints.length === 0) {
         listEl.innerHTML = `
@@ -539,7 +607,16 @@ function saveUserCreatedRoute() {
 
     const rawCoords = builderWaypoints.map(wpt => [getWaypointLat(wpt), getWaypointLng(wpt)]);
     const distKm = realRoadDistanceKm || calculateHaversineDistance(rawCoords);
-    const finalCoords = builderRoadCoordinates.length > 0 ? builderRoadCoordinates : rawCoords;
+    const sourceCoords = builderRoadCoordinates.length >= 2 ? builderRoadCoordinates : rawCoords;
+    const finalCoords = sourceCoords.map(c => [Number(c[0]), Number(c[1])]);
+    const isDirectFallback = (lastRoadGeometrySource === 'direct' || builderRoadCoordinates.length < 2);
+    const isGpxImported = (lastRoadGeometrySource === 'gpx');
+    const roadTaglineTr = isDirectFallback
+        ? "Duraklar arası kuş uçuşu (tahmini) rota — yol servisi bağlantısı olmadan kaydedildi"
+        : (isGpxImported ? "GPX dosyası içe aktarılarak oluşturulan sürücü rotası" : "Sürücü Tarafından Gerçek Karayolu Navigasyonu (OSRM) İle Çizilen Rota");
+    const roadTaglineEn = isDirectFallback
+        ? "Approximate point-to-point route saved without road routing service"
+        : (isGpxImported ? "Custom route imported from GPX track" : "Custom route generated with real road navigation (OSRM)");
 
     // Sürücünün eklediği özel mola yerlerini derle
     const userPitstops = builderWaypoints
@@ -574,12 +651,22 @@ function saveUserCreatedRoute() {
         });
     }
 
+    let currentAuthorName = "Sürücü";
+    try {
+        const rawUser = localStorage.getItem("rotamoto_current_user");
+        if (rawUser) {
+            const parsedU = JSON.parse(rawUser);
+            currentAuthorName = parsedU.username || parsedU.name || parsedU.email || "Sürücü";
+        }
+    } catch(e) {}
+
     const newRoute = {
         id: "custom-" + Date.now(),
         title: titleInput.value.trim(),
         titleEn: titleInput.value.trim(),
-        tagline: "Sürücü Tarafından Gerçek Karayolu Navigasyonu İle Çizilen Rota",
-        taglineEn: "Custom route generated with real road navigation",
+        tagline: roadTaglineTr,
+        taglineEn: roadTaglineEn,
+        roadSource: isDirectFallback ? "direct" : (isGpxImported ? "gpx" : "osrm"),
         region: regionSelect ? regionSelect.value : "Türkiye 🇹🇷",
         country: regionSelect ? regionSelect.value : "Türkiye 🇹🇷",
         countryEn: regionSelect ? regionSelect.value : "Turkey 🇹🇷",
@@ -588,24 +675,24 @@ function saveUserCreatedRoute() {
         category: "bol-viraj",
         difficulty: diffSelect ? diffSelect.value : "Orta",
         difficultyEn: diffSelect ? diffSelect.value : "Medium",
-        curvatureRating: 8.8,
-        turnCount: Math.round(builderWaypoints.length * 9.5),
-        terrainType: "%95 Gerçek Sıcak Asfalt",
-        terrainTypeEn: "%95 Real Road Asphalt",
-        asphaltQuality: "%95 Asfalt",
+        curvatureRating: null,
+        turnCount: null,
+        terrainType: isDirectFallback ? "Duraklar Arası Tahmini Çizgi" : "Belirtilmedi",
+        terrainTypeEn: isDirectFallback ? "Approximate Direct Line" : "Not measured",
+        asphaltQuality: null,
         distanceKm: distKm,
-        estimatedDuration: `${Math.round(distKm / 50 * 60)} dk`,
-        elevationMin: 50,
-        elevationMax: 450,
-        elevationGain: 400,
+        estimatedDuration: `~${Math.max(1, Math.round(distKm / 50 * 60))} dk`,
+        elevationMin: null,
+        elevationMax: null,
+        elevationGain: null,
         startPoint: "Başlangıç Noktası",
         endPoint: "Varış Noktası",
         recommendedBikes: [selectedBikeName],
         image: defaultImg,
-        gallery: [defaultImg, "assets/biker_pitstop.jpg"],
-        cautionNote: "⚠️ Kendi çizdiğiniz rotada sürüş yaparken trafik tabelalarına ve viraj açılarına dikkat edin.",
-        cautionNoteEn: "⚠️ Pay attention to traffic signs and cornering speed.",
-        weather: { temp: "24°C", condition: "Açık", wind: "10 km/h" },
+        gallery: [defaultImg, "assets/img_adventure_pitstop.jpg"],
+        cautionNote: "⚠️ Kendi çizdiğiniz rotada sürüş yaparken trafik tabelalarına ve viraj açılarına dikkat edin. Viraj, yükselti ve hava verileri ölçülmemiştir.",
+        cautionNoteEn: "⚠️ Pay attention to traffic signs and cornering speed. Turns, elevation, and weather are not measured for custom routes.",
+        weather: null,
         coordinates: finalCoords,
         pitstops: userPitstops,
         waypoints: builderWaypoints.map((wpt, idx) => ({
@@ -614,13 +701,20 @@ function saveUserCreatedRoute() {
             title: `${getWaypointIcon(wpt)} Durak ${idx + 1}`,
             desc: getWaypointLabel(wpt)
         })),
-        elevationProfile: [
-            [0, 50], [distKm / 2, 450], [distKm, 80]
-        ],
-        reviews: []
+        elevationProfile: [],
+        reviews: [],
+        author: currentAuthorName,
+        createdAt: new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }),
+        status: "pending" // Yönetici incelemesine alınır: pending | approved | rejected
     };
 
-    saveCustomRoute(newRoute);
+    const saveRes = saveCustomRoute(newRoute);
+    if (saveRes && saveRes.ok === false) {
+        alert(currentLang === 'en'
+            ? "Could not save route (browser storage error or quota full). Your existing routes were preserved."
+            : "Rota kaydedilemedi (tarayıcı depolama hatası veya alan dolu). Mevcut kayıtlarınız korundu.");
+        return;
+    }
     titleInput.value = "";
     resetBuilder();
 
@@ -632,48 +726,83 @@ function saveUserCreatedRoute() {
         refreshAppRoutes();
     }
 
-    alert(currentLang === 'en' ? "🎉 Real road route saved and published!" : "🎉 Harika! Gerçek karayolu rotanız başarıyla kaydedildi ve yayınlandı.");
+    alert(currentLang === 'en' 
+        ? "⏳ Your route has been submitted for admin approval before publication!" 
+        : "⏳ Harika! Çizdiğiniz rota başarıyla kaydedildi ve yönetici incelemesine alındı. Yönetici onayının ardından yayımlanacaktır.");
     const routesSec = document.getElementById("routesSection");
     if (routesSec) routesSec.scrollIntoView({ behavior: 'smooth' });
+}
+
+function sanitizeGpxFileName(name, fallbackId) {
+    const raw = String(name || fallbackId || 'rota').trim();
+    const cleaned = raw
+        .replace(/[\\/:*?"<>|]/g, '')
+        .replace(/\s+/g, '-')
+        .replace(/-+/g, '-')
+        .replace(/^-|-$/g, '');
+    return (cleaned || String(fallbackId || 'rota')) + '.gpx';
 }
 
 function downloadGPX(routeId) {
     const routes = getStoredRoutes();
     const route = routes.find(r => r.id === routeId);
-    if (!route) return;
+    const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
+    if (!route || !Array.isArray(route.coordinates) || route.coordinates.length < 2) {
+        alert(isEn ? "This route does not have valid coordinates to export as GPX." : "Bu rotada GPX dışa aktarımı için geçerli koordinat bulunmuyor.");
+        return;
+    }
+
+    if (typeof trackRouteMetric === "function") {
+        trackRouteMetric(routeId, "uses");
+    }
+
+    const routeTitle = isEn ? (route.titleEn || route.title) : route.title;
+    const routeTagline = isEn ? (route.taglineEn || route.tagline) : route.tagline;
 
     let gpxContent = `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="RotaMoto - Motorcycle Route Platform" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata>
-    <name>${escapeXml(route.title)}</name>
-    <desc>${escapeXml(route.tagline)}</desc>
+    <name>${escapeXml(routeTitle)}</name>
+    <desc>${escapeXml(routeTagline || '')}</desc>
   </metadata>
   <trk>
-    <name>${escapeXml(route.title)}</name>
+    <name>${escapeXml(routeTitle)}</name>
     <trkseg>
 `;
 
-    route.coordinates.forEach(coord => {
-        gpxContent += `      <trkpt lat="${coord[0]}" lon="${coord[1]}"></trkpt>\n`;
+    (route.coordinates || []).forEach(coord => {
+        if (Array.isArray(coord) && coord.length >= 2) {
+            gpxContent += `      <trkpt lat="${coord[0]}" lon="${coord[1]}"></trkpt>\n`;
+        }
     });
 
     gpxContent += `    </trkseg>
   </trk>
 </gpx>`;
 
-    const blob = new Blob([gpxContent], { type: 'application/gpx+xml' });
+    const fileName = sanitizeGpxFileName(routeTitle, route.id);
+    const blob = new Blob([gpxContent], {
+        type: 'application/gpx+xml;charset=utf-8'
+    });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${route.id}.gpx`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    link.setAttribute('download', fileName);
+    link.style.display = 'none';
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => {
+        URL.revokeObjectURL(url);
+    }, 1000);
 }
 
 function escapeXml(unsafe) {
-    return unsafe.replace(/[<>&'"]/g, function (c) {
+    if (unsafe === null || unsafe === undefined) return '';
+    return String(unsafe).replace(/[<>&'"]/g, function (c) {
         switch (c) {
             case '<': return '&lt;';
             case '>': return '&gt;';
@@ -682,4 +811,194 @@ function escapeXml(unsafe) {
             case '"': return '&quot;';
         }
     });
+}
+
+function triggerGPXImport() {
+    const input = document.getElementById("gpxImportInput");
+    if (input) input.click();
+}
+
+function extractGpxPointCoords(elements) {
+    const coords = [];
+    for (let i = 0; i < elements.length; i++) {
+        const el = elements[i];
+        const rawLat = (el.getAttribute("lat") || "").replace(",", ".").trim();
+        const rawLon = (el.getAttribute("lon") || "").replace(",", ".").trim();
+        const lat = parseFloat(rawLat);
+        const lon = parseFloat(rawLon);
+        if (
+            Number.isFinite(lat) &&
+            Number.isFinite(lon) &&
+            lat >= -90 && lat <= 90 &&
+            lon >= -180 && lon <= 180 &&
+            !(lat === 0 && lon === 0)
+        ) {
+            const prev = coords[coords.length - 1];
+            if (!prev || Math.abs(prev[0] - lat) > 1e-6 || Math.abs(prev[1] - lon) > 1e-6) {
+                coords.push([lat, lon]);
+            }
+        }
+    }
+    return coords;
+}
+
+function getGpxElements(doc, tagName) {
+    const direct = doc.getElementsByTagName(tagName);
+    if (direct && direct.length > 0) return direct;
+    return doc.getElementsByTagNameNS ? doc.getElementsByTagNameNS("*", tagName) : [];
+}
+
+function parseGpxXml(xmlText) {
+    if (!xmlText || typeof xmlText !== "string") {
+        throw new Error("EMPTY_GPX");
+    }
+
+    const cleanedXml = xmlText.replace(/^\uFEFF/, "").trim();
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(cleanedXml, "application/xml");
+    if (!doc || doc.querySelector("parsererror")) {
+        throw new Error("INVALID_GPX_XML");
+    }
+
+    const nameEl = doc.querySelector("metadata > name") || doc.querySelector("trk > name") || doc.querySelector("rte > name");
+    const name = nameEl && nameEl.textContent ? nameEl.textContent.trim() : "";
+
+    const trkPoints = extractGpxPointCoords(getGpxElements(doc, "trkpt"));
+    const rtePoints = extractGpxPointCoords(getGpxElements(doc, "rtept"));
+    const wptPoints = extractGpxPointCoords(getGpxElements(doc, "wpt"));
+
+    let sourceType = "trkpt";
+    let coords = trkPoints;
+    if (coords.length < 2) {
+        if (rtePoints.length >= 2) {
+            sourceType = "rtept";
+            coords = rtePoints;
+        } else if (wptPoints.length >= 2) {
+            sourceType = "wpt";
+            coords = wptPoints;
+        } else {
+            coords = [];
+        }
+    }
+
+    if (coords.length < 2) {
+        throw new Error("NO_COORDS_IN_GPX");
+    }
+
+    return {
+        name,
+        coords,
+        sourceType,
+        waypoints: wptPoints.length >= 2 ? wptPoints : (rtePoints.length >= 2 ? rtePoints : [])
+    };
+}
+
+function downsampleGpxWaypoints(coords, maxCount = 12) {
+    if (!Array.isArray(coords) || coords.length <= maxCount) {
+        return coords || [];
+    }
+    const result = [coords[0]];
+    const step = (coords.length - 1) / (maxCount - 1);
+    for (let i = 1; i < maxCount - 1; i++) {
+        result.push(coords[Math.round(i * step)]);
+    }
+    result.push(coords[coords.length - 1]);
+    return result;
+}
+
+async function importGPXFile(input) {
+    const file = input && input.files && input.files[0];
+    if (!file) return;
+
+    const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
+    const maxBytes = 5 * 1024 * 1024;
+
+    try {
+        if (!file.name.toLowerCase().endsWith(".gpx")) {
+            alert(isEn ? "Please select a valid .gpx file." : "Lütfen geçerli bir .gpx dosyası seçin.");
+            return;
+        }
+        if (file.size === 0) {
+            alert(isEn ? "Selected GPX file is empty." : "Seçilen GPX dosyası boş.");
+            return;
+        }
+        if (file.size > maxBytes) {
+            alert(isEn ? "GPX file is too large (max 5 MB)." : "GPX dosyası çok büyük (en fazla 5 MB).");
+            return;
+        }
+
+        const xmlText = await file.text();
+        const parsed = parseGpxXml(xmlText);
+
+        if (!builderMap && typeof initRouteBuilderMap === "function") {
+            initRouteBuilderMap();
+        }
+
+        resetBuilder();
+
+        const isDenseTrack = parsed.sourceType === "trkpt" && parsed.coords.length >= 25;
+        const stopSource = parsed.waypoints.length >= 2
+            ? downsampleGpxWaypoints(parsed.waypoints, 12)
+            : downsampleGpxWaypoints(parsed.coords, isDenseTrack ? 12 : 25);
+
+        const defaultCfg = POINT_TYPES.normal;
+        builderWaypoints = stopSource.map(pt => ({
+            lat: pt[0],
+            lng: pt[1],
+            type: "normal",
+            icon: defaultCfg.icon,
+            label: defaultCfg.label,
+            color: defaultCfg.color
+        }));
+
+        const titleInput = document.getElementById("newRouteTitle");
+        if (titleInput && !titleInput.value.trim()) {
+            titleInput.value = parsed.name || file.name.replace(/\.gpx$/i, "");
+        }
+
+        if (isDenseTrack) {
+            builderRoadCoordinates = parsed.coords;
+            realRoadDistanceKm = calculateHaversineDistance(builderRoadCoordinates);
+            lastRoadGeometrySource = 'gpx';
+            if (builderMap) {
+                builderMap.invalidateSize();
+                renderAllBuilderMarkers();
+                drawBuilderPolyline();
+            }
+            setBuilderStatus('ready', isEn ? `✅ GPX track imported (${builderRoadCoordinates.length} points).` : `✅ GPX izi haritaya aktarıldı (${builderRoadCoordinates.length} nokta).`);
+            updateBuilderMetrics();
+        } else {
+            if (builderMap) {
+                builderMap.invalidateSize();
+                renderAllBuilderMarkers();
+            }
+            await fetchOSRMRealRoadRoute();
+        }
+
+        const boundsSource = builderRoadCoordinates.length >= 2 ? builderRoadCoordinates : stopSource;
+        if (builderMap && boundsSource.length >= 2) {
+            const bounds = L.latLngBounds(boundsSource);
+            if (bounds.isValid()) {
+                builderMap.fitBounds(bounds, { padding: [36, 36] });
+            }
+        }
+
+        if (typeof showToast === "function") {
+            showToast(
+                isEn
+                    ? `GPX imported (${builderRoadCoordinates.length} points, ${realRoadDistanceKm} km).`
+                    : `GPX haritaya aktarıldı (${builderRoadCoordinates.length} nokta, ${realRoadDistanceKm} km).`,
+                "success"
+            );
+        }
+    } catch (err) {
+        console.warn("GPX import error:", err);
+        alert(
+            isEn
+                ? "Could not read this GPX file. Make sure it contains valid GPX track or route points."
+                : "GPX dosyası okunamadı. Geçerli rota/iz koordinatları içerdiğinden emin olun."
+        );
+    } finally {
+        if (input) input.value = "";
+    }
 }

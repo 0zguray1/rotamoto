@@ -3,54 +3,56 @@
 
 /* Default Dark Theme Tokens */
 :root, [data-theme="dark"] {
-    --bg-dark: #090c15;
-    --bg-card: #121826;
-    --bg-card-hover: #1a2336;
-    --bg-glass: rgba(18, 24, 38, 0.85);
-    --border-glass: rgba(255, 255, 255, 0.08);
-    --border-highlight: rgba(255, 107, 0, 0.4);
+    --bg-dark: #0D1114;
+    --bg-card: #171C20;
+    --bg-card-hover: #20262B;
+    --bg-elevated: #20262B;
+    --bg-glass: rgba(23, 28, 32, 0.9);
+    --border-glass: #30363B;
+    --border-highlight: rgba(255, 138, 0, 0.45);
     
-    --primary: #ff6b00;
-    --primary-hover: #ff8800;
-    --primary-glow: rgba(255, 107, 0, 0.35);
+    --primary: #FF8A00;
+    --primary-hover: #FF9F2E;
+    --primary-glow: rgba(255, 138, 0, 0.3);
     --accent-gold: #ffb700;
     --accent-red: #d50000;
     --accent-green: #2e7d32;
     --accent-blue: #0288d1;
     
-    --text-main: #f0f4f8;
-    --text-muted: #94a3b8;
-    --text-dim: #64748b;
+    --text-main: #F4F4F5;
+    --text-muted: #B4BAC0;
+    --text-dim: #7C848D;
     
-    --font-heading: 'Outfit', sans-serif;
+    --font-heading: 'Montserrat', 'Outfit', sans-serif;
     --font-body: 'Inter', sans-serif;
     
     --radius-sm: 8px;
-    --radius-md: 14px;
-    --radius-lg: 20px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
     --radius-full: 9999px;
     
     --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.4);
-    --shadow-glow: 0 0 25px rgba(255, 107, 0, 0.25);
+    --shadow-glow: 0 0 25px rgba(255, 138, 0, 0.25);
     --transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Light Theme Tokens */
 [data-theme="light"] {
-    --bg-dark: #f8fafc;
-    --bg-card: #ffffff;
-    --bg-card-hover: #f1f5f9;
-    --bg-glass: rgba(255, 255, 255, 0.88);
-    --border-glass: rgba(0, 0, 0, 0.08);
-    --border-highlight: rgba(255, 107, 0, 0.5);
+    --bg-dark: #F4F6F8;
+    --bg-card: #FFFFFF;
+    --bg-card-hover: #EAEEF2;
+    --bg-elevated: #EAEEF2;
+    --bg-glass: rgba(255, 255, 255, 0.92);
+    --border-glass: #D8DEE4;
+    --border-highlight: rgba(217, 101, 0, 0.5);
     
-    --primary: #e65100;
-    --primary-hover: #ff6b00;
-    --primary-glow: rgba(230, 81, 0, 0.2);
+    --primary: #D96500;
+    --primary-hover: #FF8A00;
+    --primary-glow: rgba(217, 101, 0, 0.2);
     
-    --text-main: #0f172a;
-    --text-muted: #475569;
-    --text-dim: #64748b;
+    --text-main: #111827;
+    --text-muted: #4B5563;
+    --text-dim: #6B7280;
     
     --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.06);
     --shadow-glow: 0 0 20px rgba(230, 81, 0, 0.15);
@@ -2182,10 +2184,10 @@ nav {
     top: calc(100% + 8px);
     right: 0;
     width: 250px;
-    background: #121826;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 14px;
-    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65);
+    background: var(--bg-card, #171C20);
+    border: 1px solid var(--border-glass, #30363B);
+    border-radius: 12px;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
     padding: 8px;
     display: none;
     flex-direction: column;
@@ -2412,6 +2414,12 @@ nav {
     transition: var(--transition);
     flex-shrink: 0;
     order: 99;
+}
+
+@media (max-width: 1180px) {
+    .mobile-menu-btn {
+        display: flex;
+    }
 }
 
 .mobile-menu-btn:hover {
@@ -3012,3 +3020,82 @@ nav {
     }
 }
 
+
+
+/* ROTAMOTO - MOBİL MOTOR TÜRÜ KARTLARI */
+
+@media screen and (max-width: 600px) {
+
+  .bike-type-section {
+    width: 100%;
+    padding: 32px 12px;
+  }
+
+  .bike-type-header {
+    width: 100%;
+    max-width: 100%;
+    text-align: center;
+    margin-bottom: 24px;
+  }
+
+  .bike-type-header h2 {
+    font-size: clamp(20px, 5vw, 26px);
+    line-height: 1.3;
+  }
+
+  .bike-type-header p {
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .bike-type-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    width: 100%;
+    max-width: 100%;
+    overflow: visible;
+  }
+
+  .bike-tab-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+    min-height: 110px;
+
+    margin: 0;
+    padding: 18px 14px;
+
+    white-space: normal;
+    text-align: center;
+    box-sizing: border-box;
+  }
+
+  .bike-tab-icon {
+    font-size: 28px;
+    margin-bottom: 8px;
+  }
+
+  .bike-tab-title {
+    max-width: 100%;
+    font-size: 15px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  .bike-tab-desc {
+    width: 100%;
+    max-width: 100%;
+    font-size: 12px;
+    line-height: 1.45;
+    margin-top: 5px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

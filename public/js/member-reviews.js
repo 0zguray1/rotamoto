@@ -41,11 +41,12 @@ function renderMemberReviews(filterCat) {
         }
     });
 
+    const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
     if (routeBlocks.length === 0) {
         grid.innerHTML = `
             <div style="grid-column: 1 / -1; text-align: center; padding: 3rem; color: var(--text-muted); background: var(--bg-card); border-radius: var(--radius-lg); border: 1px solid var(--border-glass);">
                 <i class="fa-solid fa-stopwatch" style="font-size: 2.5rem; margin-bottom: 1rem; color: var(--primary); display: block;"></i>
-                <p style="font-size: 0.95rem;">Bu motor türü için henüz sürüş süresi kaydı bulunmuyor.</p>
+                <p style="font-size: 0.95rem;">${isEn ? 'No ride time records found for this bike category yet.' : 'Bu motor türü için henüz sürüş süresi kaydı bulunmuyor.'}</p>
             </div>
         `;
         return;
@@ -63,7 +64,7 @@ function renderMemberReviews(filterCat) {
     grid.innerHTML = routeBlocks.map(({ route, logs }) => {
         const bikeCategory = route.bikeCategory || "touring-chopper";
         const { accent, glow, icon } = catColors[bikeCategory] || catColors["touring-chopper"];
-        const routeTitle = (typeof currentLang !== "undefined" && currentLang === "en")
+        const routeTitle = (typeof currentLang !== "undefined" && currentLang !== "tr")
             ? (route.titleEn || route.title) : route.title;
 
         const rowsHtml = logs.slice(0, 5).map((log, idx) => {
@@ -148,7 +149,7 @@ function renderMemberReviews(filterCat) {
                         ${routeTitle}
                     </button>
                     <div style="font-size: 0.75rem; color: var(--text-dim); margin-top: 3px;">
-                        <i class="fa-solid fa-users"></i> ${logs.length} sürücü kaydı
+                        <i class="fa-solid fa-users"></i> ${logs.length} ${isEn ? 'rider logs' : 'sürücü kaydı'}
                         · <i class="fa-solid fa-road"></i> ${route.distanceKm} km
                     </div>
                 </div>

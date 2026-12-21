@@ -4,3 +4,7 @@ target/
 *.iml
 .vscode/
 node_modules/
+backups/
+debug.log
+.agents/
+skills-lock.json

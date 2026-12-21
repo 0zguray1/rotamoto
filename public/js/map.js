@@ -91,7 +91,7 @@ function renderRoutesOnMap(routes) {
             lineJoin: 'round'
         }).addTo(mapInstance);
 
-        const isEn = (currentLang === "en");
+        const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
         const title = isEn ? (route.titleEn || route.title) : route.title;
         const tagline = isEn ? (route.taglineEn || route.tagline) : route.tagline;
         const country = isEn ? (route.countryEn || route.country) : route.country;
