@@ -87,18 +87,86 @@
         return true;
     }
 
+    const STATIC_SHOWCASE_SPONSORS = [
+        {
+            id: 'sp_1',
+            name: 'Dainese Türkiye',
+            category: 'Motosiklet Ekipman & Kask',
+            slot: 'Ana Sayfa Hero Banner',
+            logoUrl: 'assets/sponsors/dainese-logo.svg',
+            bannerUrl: 'assets/img_racing_mountain.jpg',
+            url: 'https://www.dainese.com',
+            startDate: '2026-11-01',
+            endDate: '2027-05-01',
+            status: 'active',
+            description: 'Hero vitrin sponsorluğu ve RotaMoto üyelerine %15 ekipman indirimi.'
+        },
+        {
+            id: 'sp_2',
+            name: 'Motul Yağları & Bakım',
+            category: 'Motor Yağı & Bakım',
+            slot: 'Rota İçi Pitstop Sponsoru',
+            logoUrl: 'assets/sponsors/motul-logo.svg',
+            bannerUrl: 'assets/biker_pitstop.jpg',
+            url: 'https://www.motul.com',
+            targetRouteId: 'bursa_mudanya_tirilye',
+            startDate: '2026-10-15',
+            endDate: '2027-04-15',
+            status: 'active',
+            description: 'Bursa Mudanya - Tirilye rotası pitstop noktalarında ücretsiz zincir bakım & yağ desteği.'
+        },
+        {
+            id: 'sp_3',
+            name: 'Sena Bluetooth İnterkom',
+            category: 'İnterkom & Teknoloji',
+            slot: 'Harita Sponsor İğnesi',
+            logoUrl: 'assets/sponsors/sena-logo.svg',
+            bannerUrl: 'assets/img_adventure_pitstop.jpg',
+            url: 'https://www.sena.com',
+            lat: 40.375,
+            lng: 28.882,
+            startDate: '2026-10-01',
+            endDate: '2027-12-31',
+            status: 'active',
+            description: 'Bursa & Marmara mola noktasında Mesh interkom demo ve test merkezi.'
+        },
+        {
+            id: 'sp_4',
+            name: 'Pirelli Moto Türkiye',
+            category: 'Lastik & Jant',
+            slot: 'Ana Sayfa Hero Banner',
+            logoUrl: 'assets/sponsors/pirelli-logo.svg',
+            bannerUrl: 'assets/img_racing_mountain.jpg',
+            url: 'https://www.pirelli.com',
+            startDate: '2026-09-01',
+            endDate: '2027-06-01',
+            status: 'active',
+            description: 'Diablo Rosso IV yüksek performans motosiklet lastiği kampanyası.'
+        }
+    ];
+
+    function isStaticPagesEnvironment() {
+        if (typeof window === 'undefined' || !window.location) return false;
+        const proto = String(window.location.protocol || '');
+        const host = String(window.location.hostname || '');
+        return proto === 'file:' || /\.github\.io$/i.test(host);
+    }
+
     function getRawPublicSponsors() {
         if (global.RotaMotoApi && global.RotaMotoApi.isDbActive()) {
             return Array.isArray(global.__rotamotoDbSponsors) ? global.__rotamotoDbSponsors : [];
         }
         try {
             const raw = localStorage.getItem('rotamoto_sponsors');
-            if (!raw) return [];
-            const parsed = JSON.parse(raw);
-            return Array.isArray(parsed) ? parsed : [];
-        } catch (e) {
-            return [];
+            if (raw !== null) {
+                const parsed = JSON.parse(raw);
+                return Array.isArray(parsed) ? parsed : [];
+            }
+        } catch (e) {}
+        if (isStaticPagesEnvironment()) {
+            return STATIC_SHOWCASE_SPONSORS;
         }
+        return [];
     }
 
     function getActiveSponsors() {

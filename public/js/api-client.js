@@ -67,6 +67,17 @@
     async function checkHealth(force = false) {
         if (state.checked && !force) return state;
         const staticHost = isStaticLocalHosting();
+        if (staticHost) {
+            state.checked = true;
+            state.apiAvailable = false;
+            state.dbConnected = false;
+            state.environment = 'static';
+            state.isProduction = false;
+            state.latencyMs = null;
+            state.staticLocalOnly = true;
+            state.reason = 'Static hosting (GitHub Pages / local file)';
+            return state;
+        }
         const host = (typeof window !== 'undefined' && window.location) ? String(window.location.hostname || '') : '';
         const proto = (typeof window !== 'undefined' && window.location) ? String(window.location.protocol || '') : '';
         const nonLocalDomain = Boolean(host && host !== 'localhost' && host !== '127.0.0.1' && proto !== 'file:' && !/\.github\.io$/i.test(host));
