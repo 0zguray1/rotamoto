@@ -160,7 +160,24 @@
             const raw = localStorage.getItem('rotamoto_sponsors');
             if (raw !== null) {
                 const parsed = JSON.parse(raw);
-                return Array.isArray(parsed) ? parsed : [];
+                if (Array.isArray(parsed)) {
+                    const showcaseById = new Map(STATIC_SHOWCASE_SPONSORS.map((s) => [s.id, s]));
+                    return parsed.map((sp) => {
+                        if (!sp || typeof sp !== 'object') return sp;
+                        const def = showcaseById.get(sp.id);
+                        if (!def) return sp;
+                        return {
+                            ...sp,
+                            logoUrl: sp.logoUrl || sp.logo_url || def.logoUrl,
+                            bannerUrl: sp.bannerUrl || sp.banner_url || def.bannerUrl,
+                            description: sp.description || sp.publicDescription || sp.public_description || def.description,
+                            targetRouteId: sp.targetRouteId || sp.target_route_id || def.targetRouteId || '',
+                            lat: sp.lat != null ? sp.lat : def.lat,
+                            lng: sp.lng != null ? sp.lng : def.lng
+                        };
+                    });
+                }
+                return [];
             }
         } catch (e) {}
         if (isStaticPagesEnvironment()) {
