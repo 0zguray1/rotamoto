@@ -2684,13 +2684,13 @@ const MOCK_LOGS = [
 ══════════════════════════════════════ */
 function canUseLocalAdminFallback(healthState) {
   if (!healthState) return false;
+  if (healthState.isProduction || healthState.environment === 'production') return false;
+  if (healthState.apiAvailable && !healthState.dbConnected) return false;
   const host = (window.location && window.location.hostname) || '';
   const proto = (window.location && window.location.protocol) || '';
   const isLocalHost = (host === 'localhost' || host === '127.0.0.1' || proto === 'file:');
-  if (!isLocalHost) return false;
-  if (healthState.isProduction || healthState.environment === 'production') return false;
-  if (healthState.apiAvailable && !healthState.dbConnected) return false;
-  return true;
+  const isStaticGhPages = Boolean(healthState.staticLocalOnly && /\.github\.io$/i.test(host) && !healthState.apiAvailable);
+  return isLocalHost || isStaticGhPages;
 }
 
 async function checkSession() {
