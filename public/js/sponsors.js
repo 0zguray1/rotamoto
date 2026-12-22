@@ -152,6 +152,45 @@
         return proto === 'file:' || /\.github\.io$/i.test(host);
     }
 
+    const STATIC_SEED_VERSION = '20261222b';
+
+    function migrateLegacyStaticSponsors(list) {
+        const showcaseById = new Map(STATIC_SHOWCASE_SPONSORS.map((s) => [s.id, s]));
+        let seedVer = '';
+        try { seedVer = localStorage.getItem('rotamoto_sponsors_seed_v') || ''; } catch (e) {}
+        const needsSeedSync = isStaticPagesEnvironment() && seedVer !== STATIC_SEED_VERSION;
+        const result = list.map((sp) => {
+            if (!sp || typeof sp !== 'object') return sp;
+            const def = showcaseById.get(sp.id);
+            if (!def) return sp;
+            const syncPirelli = needsSeedSync && sp.id === 'sp_4';
+            return {
+                ...sp,
+                slot: syncPirelli ? def.slot : (sp.slot || def.slot),
+                logoUrl: sp.logoUrl || sp.logo_url || def.logoUrl,
+                bannerUrl: sp.bannerUrl || sp.banner_url || def.bannerUrl,
+                description: (needsSeedSync && sp.id === 'sp_1' && !sp.description)
+                    ? def.description
+                    : (sp.description || sp.publicDescription || sp.public_description || def.description),
+                targetRouteId: sp.targetRouteId || sp.target_route_id || def.targetRouteId || '',
+                lat: sp.lat != null ? sp.lat : def.lat,
+                lng: sp.lng != null ? sp.lng : def.lng
+            };
+        });
+        if (needsSeedSync) {
+            for (const def of STATIC_SHOWCASE_SPONSORS) {
+                if (!result.some((sp) => sp && sp.id === def.id)) {
+                    result.push({ ...def });
+                }
+            }
+            try {
+                localStorage.setItem('rotamoto_sponsors', JSON.stringify(result));
+                localStorage.setItem('rotamoto_sponsors_seed_v', STATIC_SEED_VERSION);
+            } catch (e) {}
+        }
+        return result;
+    }
+
     function getRawPublicSponsors() {
         if (global.RotaMotoApi && global.RotaMotoApi.isDbActive()) {
             return Array.isArray(global.__rotamotoDbSponsors) ? global.__rotamotoDbSponsors : [];
@@ -161,26 +200,16 @@
             if (raw !== null) {
                 const parsed = JSON.parse(raw);
                 if (Array.isArray(parsed)) {
-                    const showcaseById = new Map(STATIC_SHOWCASE_SPONSORS.map((s) => [s.id, s]));
-                    return parsed.map((sp) => {
-                        if (!sp || typeof sp !== 'object') return sp;
-                        const def = showcaseById.get(sp.id);
-                        if (!def) return sp;
-                        return {
-                            ...sp,
-                            logoUrl: sp.logoUrl || sp.logo_url || def.logoUrl,
-                            bannerUrl: sp.bannerUrl || sp.banner_url || def.bannerUrl,
-                            description: sp.description || sp.publicDescription || sp.public_description || def.description,
-                            targetRouteId: sp.targetRouteId || sp.target_route_id || def.targetRouteId || '',
-                            lat: sp.lat != null ? sp.lat : def.lat,
-                            lng: sp.lng != null ? sp.lng : def.lng
-                        };
-                    });
+                    return migrateLegacyStaticSponsors(parsed);
                 }
                 return [];
             }
         } catch (e) {}
         if (isStaticPagesEnvironment()) {
+            try {
+                localStorage.setItem('rotamoto_sponsors', JSON.stringify(STATIC_SHOWCASE_SPONSORS));
+                localStorage.setItem('rotamoto_sponsors_seed_v', STATIC_SEED_VERSION);
+            } catch (e) {}
             return STATIC_SHOWCASE_SPONSORS;
         }
         return [];

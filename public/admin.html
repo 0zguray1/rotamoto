@@ -3743,20 +3743,49 @@ function getSponsors() {
   if (window.__adminDbOverview && Array.isArray(window.__adminDbOverview.sponsors)) {
     return window.__adminDbOverview.sponsors;
   }
+  const host = (window.location && window.location.hostname) || '';
+  const proto = (window.location && window.location.protocol) || '';
+  const isStaticPreview = (proto === 'file:' || /\.github\.io$/i.test(host)) && !(window.RotaMotoApi && window.RotaMotoApi.isDbActive());
   try {
     const raw = localStorage.getItem('rotamoto_sponsors');
     if (raw !== null) {
       const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
+      if (!Array.isArray(parsed)) return [];
+      const seedVer = localStorage.getItem('rotamoto_sponsors_seed_v') || '';
+      if (isStaticPreview && seedVer !== '20261222b' && Array.isArray(DEMO_SPONSORS)) {
+        const byId = new Map(DEMO_SPONSORS.map((s) => [s.id, s]));
+        const merged = parsed.map((sp) => {
+          if (!sp || typeof sp !== 'object') return sp;
+          const def = byId.get(sp.id);
+          if (!def) return sp;
+          return {
+            ...sp,
+            slot: sp.id === 'sp_4' ? def.slot : (sp.slot || def.slot),
+            logoUrl: sp.logoUrl || def.logoUrl,
+            bannerUrl: sp.bannerUrl || def.bannerUrl,
+            description: sp.description || def.description,
+            isSeed: true
+          };
+        });
+        for (const def of DEMO_SPONSORS) {
+          if (!merged.some((sp) => sp && sp.id === def.id)) merged.push({ ...def, isSeed: true });
+        }
+        localStorage.setItem('rotamoto_sponsors', JSON.stringify(merged));
+        localStorage.setItem('rotamoto_sponsors_seed_v', '20261222b');
+        return merged;
+      }
+      return parsed;
     }
   } catch(e) {
     return [];
   }
-  const host = (window.location && window.location.hostname) || '';
-  const proto = (window.location && window.location.protocol) || '';
-  const isStaticPreview = (proto === 'file:' || /\.github\.io$/i.test(host)) && !(window.RotaMotoApi && window.RotaMotoApi.isDbActive());
   if (isStaticPreview && Array.isArray(DEMO_SPONSORS)) {
-    return DEMO_SPONSORS.map((s) => ({ ...s, isSeed: true }));
+    const seeded = DEMO_SPONSORS.map((s) => ({ ...s, isSeed: true }));
+    try {
+      localStorage.setItem('rotamoto_sponsors', JSON.stringify(seeded));
+      localStorage.setItem('rotamoto_sponsors_seed_v', '20261222b');
+    } catch (e) {}
+    return seeded;
   }
   return [];
 }
