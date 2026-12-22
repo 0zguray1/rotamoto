@@ -1,3 +1,4 @@
+// Developed by 0zguray
 /**
  * RotaMoto Backend & Security Automated Test Suite
  * PostgreSQL kurulu olmayan ortamlarda da tum API katmanini, SQL parametrelerini,
@@ -120,8 +121,8 @@ function createInMemoryPgPool() {
     async function runQuery(sql, params = []) {
         const s = sql.replace(/\s+/g, ' ').trim();
         if (s === 'BEGIN' || s === 'COMMIT' || s === 'ROLLBACK') return { rows: [] };
-        if (s.startsWith('SELECT NOW()') || s === 'SELECT 1 AS ok') {
-            return { rows: [{ ok: 1, server_version: '16.0-test-mock' }] };
+        if (s.startsWith('SELECT NOW()') || s.startsWith('SELECT 1 AS ok')) {
+            return { rows: [{ ok: 1, server_time: new Date().toISOString(), server_version: '16.0-test-mock' }] };
         }
         // Sessions + Users
         if (s.includes('FROM sessions s JOIN users u')) {
@@ -453,8 +454,50 @@ function createInMemoryPgPool() {
             if (t) { t.admin_reply = params[0]; t.status = params[1]; t.replied_at = params[2]; }
             return { rows: t ? [t] : [] };
         }
+        if (s.startsWith("SELECT * FROM sponsors WHERE status = 'active'")) {
+            return { rows: store.sponsors.filter((x) => x.status === 'active') };
+        }
         if (s.startsWith('SELECT * FROM sponsors')) {
             return { rows: [...store.sponsors] };
+        }
+        if (s.startsWith('INSERT INTO sponsors')) {
+            const sp = {
+                id: params[0],
+                name: params[1],
+                category: params[2],
+                contact: params[3],
+                email: params[4],
+                slot: params[5],
+                budget: params[6],
+                start_date: params[7],
+                end_date: params[8],
+                url: params[9],
+                notes: params[10],
+                status: params[11],
+                logo_url: params[12],
+                banner_url: params[13],
+                target_route_id: params[14],
+                target_pitstop_name: params[15],
+                target_category: params[16],
+                lat: params[17],
+                lng: params[18],
+                public_description: params[19] || '',
+                is_seed: false,
+                created_at: new Date().toISOString()
+            };
+            const idx = store.sponsors.findIndex((x) => x.id === sp.id);
+            if (idx >= 0) store.sponsors[idx] = { ...store.sponsors[idx], ...sp };
+            else store.sponsors.unshift(sp);
+            return { rows: [sp] };
+        }
+        if (s.startsWith('UPDATE sponsors SET status = $1')) {
+            const sp = store.sponsors.find((x) => x.id === params[1]);
+            if (sp) sp.status = params[0];
+            return { rows: sp ? [sp] : [] };
+        }
+        if (s.startsWith('DELETE FROM sponsors WHERE id = $1')) {
+            store.sponsors = store.sponsors.filter((x) => x.id !== params[0]);
+            return { rows: [] };
         }
         throw new Error('Unhandled mock SQL: ' + s);
     }
@@ -512,6 +555,7 @@ async function runTests() {
         const health = await httpRequest(port, 'GET', '/api/health');
         assert.strictEqual(health.status, 200);
         assert.strictEqual(health.json.db.connected, true);
+        assert.ok(['development', 'production'].includes(health.json.environment));
 
         // 2. Kayit (User A & User B) + Scrypt Hash Dogrulamasi
         const regA = await httpRequest(port, 'POST', '/api/auth/register', {
@@ -604,6 +648,64 @@ async function runTests() {
         const adminOverview = await httpRequest(port, 'GET', '/api/admin/overview', null, cookieAdmin);
         assert.strictEqual(adminOverview.status, 200);
 
+        // 7b. Sponsor & Reklam Sistemi API Testi (Aktif, Tarih Gecerliligi, Pasife Alma & Ozel Alan Gizliligi)
+        const spUnauthorized = await httpRequest(port, 'POST', '/api/admin/sponsors', { name: 'Sahte Sponsor' }, cookieA);
+        assert.strictEqual(spUnauthorized.status, 403, 'Normal kullanici sponsor olusturamamali');
+
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const spHero = await httpRequest(port, 'POST', '/api/admin/sponsors', {
+            id: 'sp_test_hero',
+            name: 'Motul Türkiye',
+            category: 'Yağ & Bakım',
+            contact: 'Gizli Kisi',
+            email: 'gizli@motul.test',
+            slot: 'Ana Sayfa Hero Banner',
+            budget: 50000,
+            startDate: todayStr,
+            endDate: '2099-12-31',
+            url: 'https://www.motul.com',
+            description: 'Açık kampanya açıklaması',
+            notes: 'Gizli yonetim notu',
+            status: 'active',
+            targetCategory: 'mountain'
+        }, cookieAdmin);
+        assert.strictEqual(spHero.status, 201);
+
+        const spExpired = await httpRequest(port, 'POST', '/api/admin/sponsors', {
+            id: 'sp_test_expired',
+            name: 'Süresi Dolmuş Reklam',
+            slot: 'Ana Sayfa Hero Banner',
+            startDate: '2020-01-01',
+            endDate: '2024-01-01',
+            status: 'active'
+        }, cookieAdmin);
+        assert.strictEqual(spExpired.status, 201);
+
+        const pubSponsors1 = await httpRequest(port, 'GET', '/api/sponsors');
+        assert.strictEqual(pubSponsors1.status, 200);
+        assert.ok(pubSponsors1.json.sponsors.some((s) => s.id === 'sp_test_hero'), 'Aktif ve gecerli sponsor public API de gorunmeli');
+        assert.ok(!pubSponsors1.json.sponsors.some((s) => s.id === 'sp_test_expired'), 'Suresi dolmus sponsor public API de gorunmemeli');
+        const pubMotul = pubSponsors1.json.sponsors.find((s) => s.id === 'sp_test_hero');
+        assert.strictEqual(pubMotul.contact, undefined, 'Public sponsor yanitinda contact bilgisi gizlenmeli');
+        assert.strictEqual(pubMotul.email, undefined, 'Public sponsor yanitinda email bilgisi gizlenmeli');
+        assert.strictEqual(pubMotul.budget, undefined, 'Public sponsor yanitinda budget bilgisi gizlenmeli');
+        assert.strictEqual(pubMotul.notes, undefined, 'Public sponsor yanitinda ozel notlar gizlenmeli');
+        assert.strictEqual(pubMotul.description, 'Açık kampanya açıklaması', 'Public sponsor yanitinda acik kampanya aciklamasi yer almali');
+        assert.strictEqual(pubMotul.isSeed, undefined, 'Public sponsor yanitinda yonetim isSeed bilgisi gizlenmeli');
+        assert.strictEqual(pubMotul.startDate, undefined, 'Public sponsor yanitinda kampanya baslangic tarihi gizlenmeli');
+        assert.strictEqual(pubMotul.endDate, undefined, 'Public sponsor yanitinda kampanya bitis tarihi gizlenmeli');
+        assert.strictEqual(pubMotul.createdAt, undefined, 'Public sponsor yanitinda createdAt gizlenmeli');
+
+        const spPause = await httpRequest(port, 'PUT', '/api/admin/sponsors/sp_test_hero/status', { status: 'inactive' }, cookieAdmin);
+        assert.strictEqual(spPause.status, 200);
+        const pubSponsors2 = await httpRequest(port, 'GET', '/api/sponsors');
+        assert.ok(!pubSponsors2.json.sponsors.some((s) => s.id === 'sp_test_hero'), 'Pasif sponsor public API de gorunmemeli');
+
+        const spDel1 = await httpRequest(port, 'DELETE', '/api/admin/sponsors/sp_test_hero', null, cookieAdmin);
+        const spDel2 = await httpRequest(port, 'DELETE', '/api/admin/sponsors/sp_test_expired', null, cookieAdmin);
+        assert.strictEqual(spDel1.status, 200);
+        assert.strictEqual(spDel2.status, 200);
+
         const appr = await httpRequest(port, 'POST', '/api/admin/routes/route_userA_test/approve', {}, cookieAdmin);
         assert.strictEqual(appr.status, 200);
         assert.strictEqual(appr.json.route.status, 'approved');
@@ -611,7 +713,8 @@ async function runTests() {
         const gpxRes = await httpRequest(port, 'GET', '/api/routes/route_userA_test/gpx');
         assert.strictEqual(gpxRes.status, 200);
         assert.ok(gpxRes.headers['content-type'].includes('application/gpx+xml'));
-        assert.ok(gpxRes.text.includes('<trkpt lat="40.94" lon="31.74">'));
+        assert.ok(gpxRes.text.includes('xsi:schemaLocation="http://www.topografix.com/GPX/1/1'));
+        assert.ok(gpxRes.text.includes('<trkpt lat="40.940000" lon="31.740000"/>'));
 
         // 8. Favori, Surus Logu + XP + Rozet & Ekip & Destek Bileti Izolasyonu
         const favRes = await httpRequest(port, 'POST', '/api/routes/mudanya-tirilye-naked/favorite', {}, cookieA);

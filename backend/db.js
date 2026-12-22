@@ -1,3 +1,4 @@
+// Developed by 0zguray
 const { Pool } = require('pg');
 const path = require('path');
 
@@ -87,15 +88,22 @@ async function withTransaction(workFn) {
 
 async function checkDbHealth() {
     if (!hasDbEnvConfig() && !activePool) {
-        return { connected: false, reason: 'Ortam değişkenlerinde (.env) DATABASE_URL veya PGHOST/PGDATABASE tanımlı değil.' };
+        return { connected: false, latencyMs: null, reason: 'Ortam değişkenlerinde veritabanı bağlantı ayarı tanımlı değil.' };
     }
+    const start = Date.now();
     try {
-        await query('SELECT 1 AS ok');
+        const res = await query('SELECT 1 AS ok, NOW() AS server_time');
+        const latencyMs = Date.now() - start;
         lastDbError = null;
-        return { connected: true, reason: null };
+        return {
+            connected: true,
+            latencyMs,
+            serverTime: res.rows && res.rows[0] ? res.rows[0].server_time : null,
+            reason: null
+        };
     } catch (err) {
         lastDbError = err.message;
-        return { connected: false, reason: err.message };
+        return { connected: false, latencyMs: null, reason: 'PostgreSQL veritabanına erişilemiyor.' };
     }
 }
 

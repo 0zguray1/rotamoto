@@ -16,8 +16,11 @@
     <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
     
     <!-- Favicon & Brand Icons -->
-    <link rel="icon" type="image/png" href="assets/icons/logo_emblem_square.png">
-    <link rel="apple-touch-icon" href="assets/icons/logo_emblem_square.png">
+    <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg?v=20261221">
+    <link rel="icon" type="image/x-icon" href="favicon.ico?v=20261221">
+    <link rel="shortcut icon" href="favicon.ico?v=20261221">
+    <link rel="icon" type="image/png" href="assets/icons/logo_emblem_square.png?v=20261221">
+    <link rel="apple-touch-icon" href="assets/icons/logo_emblem_square.png?v=20261221">
     
     <!-- Custom Style CSS & Hallmark Design System -->
     <link rel="stylesheet" href="css/style.css">
@@ -205,6 +208,9 @@
         </div>
     </section>
 
+    <!-- Ana Sayfa Hero Sponsor Alanı (Yalnızca aktif/tarihi geçerli sponsor varsa görünür) -->
+    <div id="heroSponsorSlot" class="rm-sponsor-slot-wrap" style="display:none;" aria-label="Sponsorlu İş Ortağı"></div>
+
     <!-- Route Categories Strip (Exact 5-Card Reference Row) -->
     <section class="route-categories-section" id="routeCategoriesSection">
         <div class="bike-type-header-row">
@@ -286,6 +292,9 @@
                 <span class="route-cat-label" data-i18n="routeCatExplore">Keşif Rotaları</span>
             </button>
         </div>
+
+        <!-- Kategori Sponsor Alanı (Yalnızca seçili kategoriyle eşleşen sponsor varsa görünür) -->
+        <div id="categorySponsorSlot" class="rm-sponsor-slot-wrap rm-sponsor-slot-inner" style="display:none;" aria-label="Kategori Sponsoru"></div>
     </section>
 
     <!-- Main Content Flow (Matches Top Editorial Aesthetic) -->
@@ -539,6 +548,7 @@
         <div class="footer-bottom">
             <span data-i18n="footerRights">© 2026 RotaMoto - Motor Türüne Özel Rota Platformu. Tüm hakları saklıdır.</span>
         </div>
+        <!-- Built by 0zguray | RotaMoto -->
     </footer>
 
     <!-- Modal Backdrop & Modal Container for Route Details -->
@@ -655,6 +665,9 @@
                         <div style="display: flex; gap: 0.5rem; margin-top: auto; flex-wrap: wrap;">
                             <button type="button" class="btn btn-secondary" style="flex: 1; min-width: 110px;" onclick="triggerGPXImport()">
                                 <i class="fa-solid fa-file-import"></i> <span data-i18n="builderImportGpxBtn">GPX İçe Aktar</span>
+                            </button>
+                            <button type="button" class="btn btn-secondary" style="flex: 1; min-width: 110px;" onclick="downloadBuilderGPX()">
+                                <i class="fa-solid fa-file-arrow-down"></i> <span>GPX Dışa Aktar</span>
                             </button>
                             <button class="btn btn-secondary" style="flex: 1; min-width: 90px;" onclick="removeLastWaypoint()" data-i18n="builderRemoveLastBtn">
                                 <i class="fa-solid fa-delete-left"></i> Geri Al
@@ -914,6 +927,7 @@
     <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
     <!-- Application JS Files -->
     <script src="js/api-client.js"></script>
+    <script src="js/sponsors.js"></script>
     <script src="js/i18n.js"></script>
     <script src="js/mock-data.js"></script>
     <script src="js/map.js"></script>

@@ -1,3 +1,4 @@
+// Developed by 0zguray
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -20,11 +21,35 @@ function buildGpxXmlForRoute(route) {
     const title = route.title || route.id;
     const desc = route.tagline || '';
     const esc = (s) => String(s || '').replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c]));
-    const pts = (Array.isArray(route.coordinates) ? route.coordinates : [])
-        .filter(c => Array.isArray(c) && c.length >= 2)
-        .map(c => `      <trkpt lat="${c[0]}" lon="${c[1]}"></trkpt>`)
+    const cleanCoords = (Array.isArray(route.coordinates) ? route.coordinates : [])
+        .map(c => Array.isArray(c) && c.length >= 2 ? [Number(c[0]), Number(c[1])] : null)
+        .filter(c => c && Number.isFinite(c[0]) && Number.isFinite(c[1]) && c[0] >= -90 && c[0] <= 90 && c[1] >= -180 && c[1] <= 180);
+
+    const wpts = [];
+    if (cleanCoords.length > 0) {
+        wpts.push({ lat: cleanCoords[0][0], lon: cleanCoords[0][1], name: `${title} - Başlangıç`, desc: route.startPoint || '' });
+    }
+    if (Array.isArray(route.pitstops)) {
+        route.pitstops.forEach((p, idx) => {
+            const plat = Number(p && p.lat);
+            const plng = Number(p && p.lng);
+            if (Number.isFinite(plat) && Number.isFinite(plng)) {
+                wpts.push({ lat: plat, lon: plng, name: (p.title || `Durak ${idx + 1}`), desc: p.desc || '' });
+            }
+        });
+    }
+    if (cleanCoords.length > 1) {
+        const last = cleanCoords[cleanCoords.length - 1];
+        wpts.push({ lat: last[0], lon: last[1], name: `${title} - Bitiş`, desc: route.endPoint || '' });
+    }
+
+    const wptXml = wpts.map(w => `  <wpt lat="${w.lat.toFixed(6)}" lon="${w.lon.toFixed(6)}">\n    <name>${esc(w.name)}</name>${w.desc ? `\n    <desc>${esc(w.desc)}</desc>` : ''}\n  </wpt>`).join('\n');
+    const pts = cleanCoords
+        .map(c => `      <trkpt lat="${c[0].toFixed(6)}" lon="${c[1].toFixed(6)}"/>`)
         .join('\n');
-    return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="RotaMoto - Motorcycle Route Platform" xmlns="http://www.topografix.com/GPX/1/1">\n  <metadata>\n    <name>${esc(title)}</name>\n    <desc>${esc(desc)}</desc>\n  </metadata>\n  <trk>\n    <name>${esc(title)}</name>\n    <trkseg>\n${pts}\n    </trkseg>\n  </trk>\n</gpx>`;
+    const isoNow = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="RotaMoto" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">\n  <metadata>\n    <name>${esc(title)}</name>\n    <desc>${esc(desc)}</desc>\n    <time>${isoNow}</time>\n  </metadata>\n${wptXml ? wptXml + '\n' : ''}  <trk>\n    <name>${esc(title)}</name>\n    <trkseg>\n${pts}\n    </trkseg>\n  </trk>\n</gpx>`;
 }
 
 async function seedDatabase() {
@@ -88,7 +113,8 @@ async function seedDatabase() {
                 await client.query(`
                     INSERT INTO gpx_files (id, route_id, filename, gpx_xml, points_count)
                     VALUES ($1, $2, $3, $4, $5)
-                    ON CONFLICT (route_id) DO NOTHING
+                    ON CONFLICT (route_id) DO UPDATE
+                    SET gpx_xml = EXCLUDED.gpx_xml, points_count = EXCLUDED.points_count, updated_at = NOW()
                 `, [`gpx_${r.id}`, r.id, `${r.id}.gpx`, gpxXml, r.coordinates.length]);
             }
 
@@ -133,6 +159,106 @@ async function seedDatabase() {
                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, TRUE)
                 ON CONFLICT (id) DO NOTHING
             `, l);
+        }
+
+        // Örnek Sponsorlar (is_seed = TRUE ile gerçek reklamlardan ayrılır; mevcut kayıtları ezmez)
+        const demoSponsors = [
+            [
+                'sp_1',
+                'Dainese Türkiye',
+                'Motosiklet Ekipman & Kask',
+                'Murat Can (0532 111 22 33)',
+                'sponsor@dainese.tr',
+                'Ana Sayfa Hero Banner',
+                45000,
+                '2026-11-01',
+                '2027-05-01',
+                'https://www.dainese.com',
+                'Hero vitrin sponsorluğu ve RotaMoto üyelerine %15 ekipman indirimi.',
+                'active',
+                'assets/sponsors/dainese-logo.svg',
+                'assets/racing_bike.jpg',
+                '',
+                '',
+                '',
+                null,
+                null
+            ],
+            [
+                'sp_2',
+                'Motul Yağları & Bakım',
+                'Motor Yağı & Bakım',
+                'Selim Er (0542 333 44 55)',
+                'partner@motul.com.tr',
+                'Rota İçi Pitstop Sponsoru',
+                32500,
+                '2026-10-15',
+                '2027-04-15',
+                'https://www.motul.com',
+                'Bursa Mudanya - Tirilye rotası pitstop noktalarında ücretsiz zincir bakım & yağ desteği.',
+                'active',
+                'assets/sponsors/motul-logo.svg',
+                'assets/biker_pitstop.jpg',
+                'mudanya-tirilye-naked',
+                'Tirilye Sahil Çay Bahçesi',
+                '',
+                null,
+                null
+            ],
+            [
+                'sp_3',
+                'Sena Bluetooth İnterkom',
+                'İnterkom & Teknoloji',
+                'Zeynep Aydın (0505 555 66 77)',
+                'info@sena-turkiye.com',
+                'Harita Sponsor İğnesi',
+                28000,
+                '2026-10-01',
+                '2027-03-31',
+                'https://www.sena.com',
+                'Bursa & Marmara mola noktasında Mesh interkom demo ve test merkezi.',
+                'active',
+                'assets/sponsors/sena-logo.svg',
+                '',
+                '',
+                '',
+                '',
+                40.3754,
+                28.8823
+            ],
+            [
+                'sp_4',
+                'Pirelli Moto Türkiye',
+                'Lastik & Jant',
+                'Burak Yıldız (0533 777 88 99)',
+                'iletisim@pirelli.com.tr',
+                'Ana Sayfa Hero Banner',
+                38000,
+                '2026-09-01',
+                '2027-06-01',
+                'https://www.pirelli.com',
+                'Diablo Rosso IV yüksek performans motosiklet lastiği kampanyası.',
+                'active',
+                'assets/sponsors/pirelli-logo.svg',
+                'assets/img_racing_mountain.jpg',
+                '',
+                '',
+                '',
+                null,
+                null
+            ]
+        ];
+        for (const sp of demoSponsors) {
+            await client.query(`
+                INSERT INTO sponsors (
+                    id, name, category, contact, email, slot, budget, start_date, end_date, url, notes, status,
+                    logo_url, banner_url, target_route_id, target_pitstop_name, target_category, lat, lng, public_description, is_seed
+                ) VALUES (
+                    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
+                    $13, $14, $15, $16, $17, $18, $19, $11, TRUE
+                )
+                ON CONFLICT (id) DO NOTHING
+            `, sp);
         }
     });
 }

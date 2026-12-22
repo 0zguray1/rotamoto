@@ -1,8 +1,10 @@
+// Developed by 0zguray
 /**
  * RotaMoto - MapLibre GL JS + OpenFreeMap Harita Motoru
  */
 let mapInstance = null;
 let activeMarkers = [];
+let activeSponsorMarkers = [];
 let currentRenderedRoutes = [];
 let userSelectedMapStyleKey = null;
 let mainStyleReady = false;
@@ -344,7 +346,59 @@ function renderRoutesOnMap(routes) {
     if (hasBounds) {
         mapInstance.fitBounds(bounds, { padding: 50, maxZoom: 13 });
     }
+    renderSponsorMarkersOnMap();
 }
+
+function renderSponsorMarkersOnMap() {
+    if (!mapInstance || typeof maplibregl === 'undefined') return;
+    activeSponsorMarkers.forEach(m => m.remove());
+    activeSponsorMarkers = [];
+
+    if (!window.RotaMotoSponsors || typeof window.RotaMotoSponsors.getMapPinSponsors !== 'function') return;
+    const sponsors = window.RotaMotoSponsors.getMapPinSponsors();
+    if (!sponsors || sponsors.length === 0) return;
+
+    const isEn = (typeof currentLang !== 'undefined' && currentLang !== 'tr');
+    const esc = (v) => String(v == null ? '' : v).replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&#39;', '"': '&quot;' }[c]));
+
+    sponsors.forEach((sp) => {
+        const lat = Number(sp.lat);
+        const lng = Number(sp.lng);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
+        const el = document.createElement('div');
+        el.className = 'rm-sponsor-map-pin';
+        const logo = (sp.logoUrl || '').trim();
+        const innerVisual = logo
+            ? `<img src="${esc(logo)}" alt="${esc(sp.name)}" style="width:28px;height:28px;border-radius:50%;object-fit:contain;background:#FFFFFF;padding:2px;" />`
+            : `<span style="font-size:13px;font-weight:800;">📢</span>`;
+        el.innerHTML = `<div style="background:#FF8A00; color:#111315; width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; border:2.5px solid #fff; box-shadow:0 4px 14px rgba(255,138,0,0.55); cursor:pointer;" title="${esc(sp.name)}">${innerVisual}</div>`;
+
+        const safeUrl = /^https?:\/\/[^\s"'<>]+$/i.test(String(sp.url || '').trim()) ? sp.url.trim() : '';
+        const safeBanner = /^(assets\/|https?:\/\/|data:image\/)/i.test(String(sp.bannerUrl || '').trim()) ? sp.bannerUrl.trim() : '';
+
+        const popupDesc = String(sp.description || (!window.RotaMotoApi?.isDbActive?.() ? sp.notes : '') || '').trim();
+        const popup = new maplibregl.Popup({ offset: 18, maxWidth: '280px' }).setHTML(`
+            <div style="font-family:'Inter', sans-serif; padding:4px; min-width:200px;">
+                <span style="display:inline-block; font-size:0.7rem; background:#FF8A00; color:#111315; font-weight:800; padding:2px 7px; border-radius:999px; margin-bottom:5px;">
+                    ${isEn ? 'Sponsored' : 'Sponsorlu'}
+                </span>
+                ${safeBanner ? `<img src="${esc(safeBanner)}" alt="${esc(sp.name)}" style="width:100%; height:76px; object-fit:cover; border-radius:6px; margin-bottom:6px;" />` : ''}
+                <h4 style="margin:0 0 3px 0; color:#0f172a; font-size:0.98rem; font-weight:800;">${esc(sp.name)}</h4>
+                <div style="font-size:0.76rem; color:#64748b; font-weight:600; margin-bottom:5px;">${esc(sp.category || '')}</div>
+                ${popupDesc ? `<p style="font-size:0.78rem; color:#475569; margin:0 0 8px 0;">${esc(popupDesc)}</p>` : ''}
+                ${safeUrl ? `<a href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer sponsored" style="display:block; text-align:center; background:#FF8A00; color:#111315; text-decoration:none; padding:6px 10px; border-radius:6px; font-size:0.78rem; font-weight:700;">${isEn ? 'Visit Partner Website' : 'Firma Sitesine Git'} ↗</a>` : ''}
+            </div>
+        `);
+
+        const marker = new maplibregl.Marker({ element: el })
+            .setLngLat([lng, lat])
+            .setPopup(popup)
+            .addTo(mapInstance);
+        activeSponsorMarkers.push(marker);
+    });
+}
+window.renderSponsorMarkersOnMap = renderSponsorMarkersOnMap;
 
 function focusRouteOnMap(routeId) {
     const routes = getStoredRoutes();

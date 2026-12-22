@@ -1,3 +1,4 @@
+// Developed by 0zguray
 /**
  * RotaMoto - Sürüş Ekipleri (Riding Crews) Modülü
  * Özel sürüş ekipleri oluşturma, katılma, ekip üyeleri yönetimi,
@@ -598,27 +599,27 @@ function ensureCrewsModalDOM() {
     <div class="modal-container crews-modal-container" style="max-width:960px; width:92%; max-height:90vh; display:flex; flex-direction:column; padding:0; overflow:hidden; background:var(--bg-card, #171C20); border:1px solid var(--border-glass, #30363B); border-radius:16px; box-shadow:var(--shadow-card, 0 25px 60px rgba(0,0,0,0.65)); color:var(--text-main, #F4F4F5);">
       
       <!-- Modal Header -->
-      <div class="crews-modal-header" style="padding:1.2rem 1.6rem; border-bottom:1px solid var(--border-glass, #30363B); display:flex; align-items:center; justify-content:space-between; background:var(--bg-elevated, #20262B);">
-        <div style="display:flex; align-items:center; gap:0.9rem;">
-          <div style="width:44px; height:44px; border-radius:12px; background:#FF8A00; display:flex; align-items:center; justify-content:center; color:#0D1114; font-size:1.3rem;">
+      <div class="crews-modal-header" style="padding:clamp(0.85rem, 3vw, 1.2rem) clamp(0.85rem, 3vw, 1.6rem); border-bottom:1px solid var(--border-glass, #30363B); display:flex; align-items:center; justify-content:space-between; gap:0.65rem; background:var(--bg-elevated, #20262B);">
+        <div style="display:flex; align-items:center; gap:0.75rem; min-width:0; flex:1;">
+          <div style="width:40px; height:40px; flex-shrink:0; border-radius:12px; background:#FF8A00; display:flex; align-items:center; justify-content:center; color:#0D1114; font-size:1.2rem;">
             <i class="fa-solid fa-users-rays"></i>
           </div>
-          <div>
-            <h3 id="crewsModalMainTitle" style="margin:0; font-family:var(--font-heading, 'Montserrat', sans-serif); font-size:1.35rem; font-weight:800; color:var(--text-main, #F4F4F5); display:flex; align-items:center; gap:0.5rem;">
+          <div style="min-width:0;">
+            <h3 id="crewsModalMainTitle" style="margin:0; font-family:var(--font-heading, 'Montserrat', sans-serif); font-size:clamp(1.02rem, 3vw, 1.35rem); font-weight:800; color:var(--text-main, #F4F4F5); display:flex; flex-wrap:wrap; align-items:center; gap:0.35rem;">
               ${isEn ? 'RotaMoto <span style="color:#FF8A00;">Riding Crews</span>' : 'RotaMoto <span style="color:#FF8A00;">Sürüş Ekipleri</span>'}
             </h3>
-            <p id="crewsModalSubTitle" style="margin:0.2rem 0 0; font-size:0.82rem; color:var(--text-muted, #B4BAC0);">
+            <p id="crewsModalSubTitle" style="margin:0.2rem 0 0; font-size:0.8rem; color:var(--text-muted, #B4BAC0);">
               ${isEn ? 'Create custom riding crews, join group rides, and hit the road together!' : 'Özel sürüş ekipleri kur, grup turlarına katıl ve takım ruhunu yollara taşı!'}
             </p>
           </div>
         </div>
-        <button onclick="closeCrewsModal()" class="modal-close-btn" style="background:var(--bg-card, #171C20); border:1px solid var(--border-glass, #30363B); width:36px; height:36px; border-radius:10px; color:var(--text-main, #F4F4F5); font-size:1.1rem; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all 0.2s;" onmouseover="this.style.background='rgba(239,68,68,0.2)'; this.style.borderColor='#ef4444';" onmouseout="this.style.background='var(--bg-card, #171C20)'; this.style.borderColor='var(--border-glass, #30363B)';">
+        <button onclick="closeCrewsModal()" class="modal-close-btn" style="flex-shrink:0; background:var(--bg-card, #171C20); border:1px solid var(--border-glass, #30363B); width:36px; height:36px; border-radius:10px; color:var(--text-main, #F4F4F5); font-size:1.1rem; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all 0.2s;" onmouseover="this.style.background='rgba(239,68,68,0.2)'; this.style.borderColor='#ef4444';" onmouseout="this.style.background='var(--bg-card, #171C20)'; this.style.borderColor='var(--border-glass, #30363B)';">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
 
       <!-- Navigation Tabs -->
-      <div style="display:flex; gap:0.5rem; padding:0.8rem 1.6rem; background:var(--bg-dark, #0D1114); border-bottom:1px solid var(--border-glass, #30363B); overflow-x:auto;">
+      <div style="display:flex; gap:0.5rem; padding:0.75rem clamp(0.85rem, 3vw, 1.6rem); background:var(--bg-dark, #0D1114); border-bottom:1px solid var(--border-glass, #30363B); overflow-x:auto;">
         <button id="crewTabBtn_browse" onclick="switchCrewTab('browse')" class="crew-nav-tab active">
           <i class="fa-solid fa-compass"></i> ${isEn ? 'Browse Crews' : 'Ekipleri Keşfet'}
         </button>
@@ -634,7 +635,7 @@ function ensureCrewsModalDOM() {
       </div>
 
       <!-- Scrollable Tab Content Container -->
-      <div id="crewsModalContent" style="padding:1.6rem; overflow-y:auto; flex:1; min-height:360px;">
+      <div id="crewsModalContent" style="padding:clamp(0.85rem, 3vw, 1.6rem); overflow-y:auto; overflow-x:hidden; flex:1; min-height:360px;">
         <!-- Dynamic Content injected here -->
       </div>
 
@@ -675,6 +676,9 @@ function ensureCrewsModalDOM() {
       border: 1px solid var(--border-glass, #30363B);
       border-radius: 12px;
       padding: 1.2rem;
+      min-width: 0;
+      width: 100%;
+      box-sizing: border-box;
       transition: border-color 0.2s ease;
       display: flex;
       flex-direction: column;
@@ -732,14 +736,14 @@ function renderBrowseTab(container, crews, user) {
   let html = `
     <!-- Filters & Search Bar -->
     <div style="display:flex; flex-wrap:wrap; gap:0.8rem; margin-bottom:1.4rem; align-items:center; justify-content:space-between;">
-      <div style="display:flex; gap:0.6rem; flex:1; min-width:260px;">
+      <div style="display:flex; gap:0.6rem; flex:1; min-width:min(260px, 100%);">
         <div style="position:relative; width:100%;">
           <i class="fa-solid fa-magnifying-glass" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--text-dim, #7C848D); font-size:0.85rem;"></i>
           <input type="text" id="crewSearchInput" placeholder="${isEn ? 'Search crew name, city, or riding style...' : 'Ekip adı, şehir veya sürüş tarzı ara...'}" onkeyup="filterCrewsList()" style="width:100%; background:var(--bg-dark, #0D1114); border:1px solid var(--border-glass, #30363B); padding:0.6rem 0.8rem 0.6rem 2.2rem; border-radius:10px; color:var(--text-main, #F4F4F5); font-size:0.86rem; outline:none;">
         </div>
       </div>
-      <div style="display:flex; gap:0.5rem;">
-        <select id="crewCityFilter" onchange="filterCrewsList()" style="background:var(--bg-dark, #0D1114); border:1px solid var(--border-glass, #30363B); color:var(--text-main, #F4F4F5); padding:0.55rem 0.8rem; border-radius:9px; font-size:0.83rem; outline:none;">
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap; max-width:100%;">
+        <select id="crewCityFilter" onchange="filterCrewsList()" style="background:var(--bg-dark, #0D1114); border:1px solid var(--border-glass, #30363B); color:var(--text-main, #F4F4F5); padding:0.55rem 0.8rem; border-radius:9px; font-size:0.83rem; outline:none; max-width:100%;">
           <option value="">${isEn ? 'All Cities' : 'Tüm Şehirler'}</option>
           <option value="İstanbul">İstanbul</option>
           <option value="Antalya">Antalya</option>
@@ -747,7 +751,7 @@ function renderBrowseTab(container, crews, user) {
           <option value="İzmir">İzmir</option>
           <option value="Bursa">Bursa</option>
         </select>
-        <select id="crewCategoryFilter" onchange="filterCrewsList()" style="background:var(--bg-dark, #0D1114); border:1px solid var(--border-glass, #30363B); color:var(--text-main, #F4F4F5); padding:0.55rem 0.8rem; border-radius:9px; font-size:0.83rem; outline:none;">
+        <select id="crewCategoryFilter" onchange="filterCrewsList()" style="background:var(--bg-dark, #0D1114); border:1px solid var(--border-glass, #30363B); color:var(--text-main, #F4F4F5); padding:0.55rem 0.8rem; border-radius:9px; font-size:0.83rem; outline:none; max-width:100%;">
           <option value="">${isEn ? 'All Styles' : 'Tüm Tarzlar'}</option>
           <option value="Naked">Naked / Streetfighter</option>
           <option value="Enduro">Cross / Enduro</option>
@@ -758,7 +762,7 @@ function renderBrowseTab(container, crews, user) {
     </div>
 
     <!-- Crews Grid -->
-    <div id="crewsGridWrapper" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:1.2rem;">
+    <div id="crewsGridWrapper" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap:1.2rem;">
   `;
 
   crews.forEach(crew => {
@@ -786,7 +790,7 @@ function renderBrowseTab(container, crews, user) {
           "${crew.motto}"
         </p>
 
-        <div style="display:flex; align-items:center; justify-content:space-between; font-size:0.78rem; color:var(--text-muted, #B4BAC0); margin-bottom:1rem; padding:0.5rem 0.7rem; background:var(--bg-card, #171C20); border:1px solid var(--border-glass, #30363B); border-radius:8px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.35rem; font-size:0.78rem; color:var(--text-muted, #B4BAC0); margin-bottom:1rem; padding:0.5rem 0.7rem; background:var(--bg-card, #171C20); border:1px solid var(--border-glass, #30363B); border-radius:8px;">
           <span><i class="fa-solid fa-users" style="color:#00d2ff;"></i> ${crew.members.length} / ${crew.maxMembers || 25} ${isEn ? 'Members' : 'Üye'}</span>
           <span><i class="fa-solid fa-calendar" style="color:#ffb703;"></i> ${(crew.events || []).length} ${isEn ? 'Events' : 'Etkinlik'}</span>
           <span><i class="fa-solid fa-crown" style="color:#ffd700;"></i> ${crew.captain.name.split(' ')[0]}</span>
@@ -924,7 +928,7 @@ function renderEventsTab(container, crews, user) {
 
     html += `
       <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-left:4px solid ${ev.crewColor || '#ff6b00'}; border-radius:12px; padding:1.2rem; display:flex; flex-wrap:wrap; gap:1rem; justify-content:space-between; align-items:center;">
-        <div style="flex:1; min-width:280px;">
+        <div style="flex:1; min-width:min(280px, 100%);">
           <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.35rem; flex-wrap:wrap;">
             <span style="font-size:0.75rem; color:${ev.crewColor || '#ff6b00'}; background:rgba(255,255,255,0.06); padding:0.2rem 0.5rem; border-radius:5px; font-weight:700;">
               <i class="fa-solid fa-users"></i> ${ev.crewName}

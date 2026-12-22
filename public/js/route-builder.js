@@ -1,3 +1,4 @@
+// Developed by 0zguray
 /**
  * RotaMoto - Gerçek Karayolu Navigasyonu (OSRM Entegrasyonu), Mavi Çizgi & Motor Türü Seçimi
  */
@@ -793,17 +794,161 @@ function saveUserCreatedRoute() {
     if (routesSec) routesSec.scrollIntoView({ behavior: 'smooth' });
 }
 
-function sanitizeGpxFileName(name, fallbackId) {
+function sanitizeGpxFileName(name, fallbackId, ext = 'gpx') {
     const raw = String(name || fallbackId || 'rota').trim();
-    const cleaned = raw
-        .replace(/[\\/:*?"<>|]/g, '')
+    const asciiMap = { 'ç':'c','ğ':'g','ı':'i','ö':'o','ş':'s','ü':'u','Ç':'C','Ğ':'G','İ':'I','Ö':'O','Ş':'S','Ü':'U' };
+    const normalized = raw.replace(/[çğıöşüÇĞİÖŞÜ]/g, ch => asciiMap[ch] || ch);
+    const cleaned = normalized
+        .replace(/[^a-zA-Z0-9\-_\s]+/g, '')
         .replace(/\s+/g, '-')
         .replace(/-+/g, '-')
         .replace(/^-|-$/g, '');
-    return (cleaned || String(fallbackId || 'rota')) + '.gpx';
+    return (cleaned || String(fallbackId || 'rota')) + '.' + ext;
 }
 
-function downloadGPX(routeId) {
+function normalizeExportCoordinates(rawCoords, maxPoints = 2000) {
+    const valid = (Array.isArray(rawCoords) ? rawCoords : [])
+        .map(c => Array.isArray(c) && c.length >= 2 ? [Number(c[0]), Number(c[1])] : null)
+        .filter(c => c && Number.isFinite(c[0]) && Number.isFinite(c[1]) && c[0] >= -90 && c[0] <= 90 && c[1] >= -180 && c[1] <= 180);
+    if (valid.length <= maxPoints) return valid;
+    const step = (valid.length - 1) / (maxPoints - 1);
+    const sampled = [];
+    for (let i = 0; i < maxPoints; i++) {
+        sampled.push(valid[Math.round(i * step)]);
+    }
+    return sampled;
+}
+
+async function ensureFullRoadCoordsForExport(route) {
+    const baseCoords = normalizeExportCoordinates(route.coordinates);
+    if (baseCoords.length >= 15 || baseCoords.length < 2) return baseCoords;
+    const pts = baseCoords.map(c => `${c[1]},${c[0]}`).join(';');
+    const url = `https://router.project-osrm.org/route/v1/driving/${pts}?overview=full&geometries=geojson`;
+    try {
+        const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), 4000) : null;
+        const resp = await fetch(url, ctrl ? { signal: ctrl.signal } : {});
+        if (timer) clearTimeout(timer);
+        const data = await resp.json();
+        if (data && data.code === 'Ok' && data.routes && data.routes[0] && data.routes[0].geometry && Array.isArray(data.routes[0].geometry.coordinates)) {
+            const expanded = data.routes[0].geometry.coordinates.map(c => [Number(c[1]), Number(c[0])]);
+            if (expanded.length >= 2) {
+                route.coordinates = expanded;
+                return normalizeExportCoordinates(expanded);
+            }
+        }
+    } catch (e) {
+        // OSRM zaman aşımı durumunda mevcut koordinatlarla devam et
+    }
+    return baseCoords;
+}
+
+function buildStrictGpxXml({ title, desc, coordinates, startPoint, endPoint, pitstops, waypoints }) {
+    const cleanCoords = normalizeExportCoordinates(coordinates);
+    const isoNow = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+    const wpts = [];
+    if (cleanCoords.length > 0) {
+        wpts.push({ lat: cleanCoords[0][0], lon: cleanCoords[0][1], name: `${title} - Başlangıç`, desc: startPoint || '' });
+    }
+    const extraStops = Array.isArray(pitstops) && pitstops.length > 0 ? pitstops : (Array.isArray(waypoints) ? waypoints : []);
+    extraStops.forEach((p, idx) => {
+        const plat = Number(p && p.lat);
+        const plng = Number(p && p.lng);
+        if (Number.isFinite(plat) && Number.isFinite(plng) && plat >= -90 && plat <= 90 && plng >= -180 && plng <= 180) {
+            wpts.push({ lat: plat, lon: plng, name: (p.title || `Durak ${idx + 1}`), desc: p.desc || '' });
+        }
+    });
+    if (cleanCoords.length > 1) {
+        const last = cleanCoords[cleanCoords.length - 1];
+        wpts.push({ lat: last[0], lon: last[1], name: `${title} - Bitiş`, desc: endPoint || '' });
+    }
+
+    let gpx = `<?xml version="1.0" encoding="UTF-8"?>\n`;
+    gpx += `<gpx version="1.1" creator="RotaMoto" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">\n`;
+    gpx += `  <metadata>\n`;
+    gpx += `    <name>${escapeXml(title)}</name>\n`;
+    gpx += `    <desc>${escapeXml(desc || '')}</desc>\n`;
+    gpx += `    <time>${isoNow}</time>\n`;
+    gpx += `  </metadata>\n`;
+    wpts.forEach(w => {
+        gpx += `  <wpt lat="${w.lat.toFixed(6)}" lon="${w.lon.toFixed(6)}">\n`;
+        gpx += `    <name>${escapeXml(w.name)}</name>\n`;
+        if (w.desc) gpx += `    <desc>${escapeXml(w.desc)}</desc>\n`;
+        gpx += `  </wpt>\n`;
+    });
+    gpx += `  <trk>\n`;
+    gpx += `    <name>${escapeXml(title)}</name>\n`;
+    gpx += `    <trkseg>\n`;
+    cleanCoords.forEach(c => {
+        gpx += `      <trkpt lat="${c[0].toFixed(6)}" lon="${c[1].toFixed(6)}"/>\n`;
+    });
+    gpx += `    </trkseg>\n`;
+    gpx += `  </trk>\n`;
+    gpx += `</gpx>`;
+    return gpx;
+}
+
+function buildKmlXml({ title, desc, coordinates, startPoint, endPoint, pitstops, waypoints }) {
+    const cleanCoords = normalizeExportCoordinates(coordinates);
+    const coordStr = cleanCoords.map(c => `${c[1].toFixed(6)},${c[0].toFixed(6)},0`).join(' ');
+    const stops = [];
+    if (cleanCoords.length > 0) {
+        stops.push({ lat: cleanCoords[0][0], lon: cleanCoords[0][1], name: `${title} - Başlangıç`, desc: startPoint || '' });
+    }
+    const extraStops = Array.isArray(pitstops) && pitstops.length > 0 ? pitstops : (Array.isArray(waypoints) ? waypoints : []);
+    extraStops.forEach((p, idx) => {
+        const plat = Number(p && p.lat);
+        const plng = Number(p && p.lng);
+        if (Number.isFinite(plat) && Number.isFinite(plng)) {
+            stops.push({ lat: plat, lon: plng, name: (p.title || `Durak ${idx + 1}`), desc: p.desc || '' });
+        }
+    });
+    if (cleanCoords.length > 1) {
+        const last = cleanCoords[cleanCoords.length - 1];
+        stops.push({ lat: last[0], lon: last[1], name: `${title} - Bitiş`, desc: endPoint || '' });
+    }
+
+    let kml = `<?xml version="1.0" encoding="UTF-8"?>\n`;
+    kml += `<kml xmlns="http://www.opengis.net/kml/2.2">\n`;
+    kml += `  <Document>\n`;
+    kml += `    <name>${escapeXml(title)}</name>\n`;
+    kml += `    <description>${escapeXml(desc || '')}</description>\n`;
+    kml += `    <Style id="rotamotoLine">\n`;
+    kml += `      <LineStyle><color>ffff8800</color><width>5</width></LineStyle>\n`;
+    kml += `    </Style>\n`;
+    kml += `    <Placemark>\n`;
+    kml += `      <name>${escapeXml(title)}</name>\n`;
+    kml += `      <description>${escapeXml(desc || '')}</description>\n`;
+    kml += `      <styleUrl>#rotamotoLine</styleUrl>\n`;
+    kml += `      <LineString><tessellate>1</tessellate><coordinates>${coordStr}</coordinates></LineString>\n`;
+    kml += `    </Placemark>\n`;
+    stops.forEach(s => {
+        kml += `    <Placemark>\n`;
+        kml += `      <name>${escapeXml(s.name)}</name>\n`;
+        if (s.desc) kml += `      <description>${escapeXml(s.desc)}</description>\n`;
+        kml += `      <Point><coordinates>${s.lon.toFixed(6)},${s.lat.toFixed(6)},0</coordinates></Point>\n`;
+        kml += `    </Placemark>\n`;
+    });
+    kml += `  </Document>\n`;
+    kml += `</kml>`;
+    return kml;
+}
+
+function triggerFileDownload(content, mimeType, fileName) {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    link.setAttribute('download', fileName);
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+async function downloadGPX(routeId) {
     const routes = getStoredRoutes();
     const route = routes.find(r => r.id === routeId);
     const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
@@ -816,49 +961,102 @@ function downloadGPX(routeId) {
         trackRouteMetric(routeId, "uses");
     }
 
+    const fullCoords = await ensureFullRoadCoordsForExport(route);
     const routeTitle = isEn ? (route.titleEn || route.title) : route.title;
     const routeTagline = isEn ? (route.taglineEn || route.tagline) : route.tagline;
 
-    let gpxContent = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="RotaMoto - Motorcycle Route Platform" xmlns="http://www.topografix.com/GPX/1/1">
-  <metadata>
-    <name>${escapeXml(routeTitle)}</name>
-    <desc>${escapeXml(routeTagline || '')}</desc>
-  </metadata>
-  <trk>
-    <name>${escapeXml(routeTitle)}</name>
-    <trkseg>
-`;
-
-    (route.coordinates || []).forEach(coord => {
-        if (Array.isArray(coord) && coord.length >= 2) {
-            gpxContent += `      <trkpt lat="${coord[0]}" lon="${coord[1]}"></trkpt>\n`;
-        }
+    const gpxContent = buildStrictGpxXml({
+        title: routeTitle,
+        desc: routeTagline,
+        coordinates: fullCoords,
+        startPoint: route.startPoint,
+        endPoint: route.endPoint,
+        pitstops: route.pitstops,
+        waypoints: route.waypoints
     });
 
-    gpxContent += `    </trkseg>
-  </trk>
-</gpx>`;
-
-    const fileName = sanitizeGpxFileName(routeTitle, route.id);
-    const blob = new Blob([gpxContent], {
-        type: 'application/gpx+xml;charset=utf-8'
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = fileName;
-    link.setAttribute('download', fileName);
-    link.style.display = 'none';
-
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-
-    setTimeout(() => {
-        URL.revokeObjectURL(url);
-    }, 1000);
+    const fileName = sanitizeGpxFileName(routeTitle, route.id, 'gpx');
+    triggerFileDownload(gpxContent, 'application/gpx+xml;charset=utf-8', fileName);
+    if (typeof showToast === 'function') {
+        showToast(isEn ? `✅ ${fileName} downloaded (${fullCoords.length} road points).` : `✅ ${fileName} indirildi (${fullCoords.length} yol noktası).`, 'success');
+    }
 }
+
+async function downloadKML(routeId) {
+    const routes = getStoredRoutes();
+    const route = routes.find(r => r.id === routeId);
+    const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
+    if (!route || !Array.isArray(route.coordinates) || route.coordinates.length < 2) {
+        alert(isEn ? "This route does not have valid coordinates to export as KML." : "Bu rotada KML dışa aktarımı için geçerli koordinat bulunmuyor.");
+        return;
+    }
+    const fullCoords = await ensureFullRoadCoordsForExport(route);
+    const routeTitle = isEn ? (route.titleEn || route.title) : route.title;
+    const routeTagline = isEn ? (route.taglineEn || route.tagline) : route.tagline;
+    const kmlContent = buildKmlXml({
+        title: routeTitle,
+        desc: routeTagline,
+        coordinates: fullCoords,
+        startPoint: route.startPoint,
+        endPoint: route.endPoint,
+        pitstops: route.pitstops,
+        waypoints: route.waypoints
+    });
+    const fileName = sanitizeGpxFileName(routeTitle, route.id, 'kml');
+    triggerFileDownload(kmlContent, 'application/vnd.google-earth.kml+xml;charset=utf-8', fileName);
+    if (typeof showToast === 'function') {
+        showToast(isEn ? `✅ ${fileName} downloaded for Google My Maps / Earth!` : `✅ Google My Maps / Earth uyumlu ${fileName} indirildi!`, 'success');
+    }
+}
+
+async function openInGoogleMaps(routeId) {
+    const routes = getStoredRoutes();
+    const route = routes.find(r => r.id === routeId);
+    const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
+    if (!route || !Array.isArray(route.coordinates) || route.coordinates.length < 2) {
+        alert(isEn ? "No valid coordinates for Google Maps." : "Google Maps için geçerli koordinat yok.");
+        return;
+    }
+    const fullCoords = await ensureFullRoadCoordsForExport(route);
+    const sampled = normalizeExportCoordinates(fullCoords, 10);
+    const pathParts = sampled.map(c => `${c[0].toFixed(6)},${c[1].toFixed(6)}`).join('/');
+    const gmapsUrl = `https://www.google.com/maps/dir/${pathParts}/data=!4m2!4m1!3e0`;
+    window.open(gmapsUrl, '_blank', 'noopener');
+}
+
+function downloadBuilderGPX() {
+    const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
+    const coords = (builderRoadCoordinates && builderRoadCoordinates.length >= 2)
+        ? builderRoadCoordinates
+        : builderWaypoints.map(w => [getWaypointLat(w), getWaypointLng(w)]);
+    if (coords.length < 2) {
+        alert(isEn ? "Please mark at least 2 points on the map before downloading GPX." : "GPX indirmek için lütfen haritada en az 2 nokta işaretleyin.");
+        return;
+    }
+    const titleInput = document.getElementById("newRouteTitle");
+    const title = (titleInput && titleInput.value.trim()) || (isEn ? "RotaMoto Custom Route" : "RotaMoto Ozel Rota");
+    const gpxContent = buildStrictGpxXml({
+        title,
+        desc: "RotaMoto Route Builder",
+        coordinates: coords,
+        waypoints: builderWaypoints.map((w, idx) => ({
+            lat: getWaypointLat(w),
+            lng: getWaypointLng(w),
+            title: `${getWaypointIcon(w)} Durak ${idx + 1}`,
+            desc: getWaypointLabel(w)
+        }))
+    });
+    const fileName = sanitizeGpxFileName(title, 'rotamoto-rota', 'gpx');
+    triggerFileDownload(gpxContent, 'application/gpx+xml;charset=utf-8', fileName);
+    if (typeof showToast === 'function') {
+        showToast(isEn ? `✅ ${fileName} downloaded!` : `✅ ${fileName} indirildi!`, 'success');
+    }
+}
+
+window.downloadGPX = downloadGPX;
+window.downloadKML = downloadKML;
+window.openInGoogleMaps = openInGoogleMaps;
+window.downloadBuilderGPX = downloadBuilderGPX;
 
 function escapeXml(unsafe) {
     if (unsafe === null || unsafe === undefined) return '';

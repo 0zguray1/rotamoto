@@ -1,3 +1,4 @@
+// Developed by 0zguray
 /**
  * RotaMoto - Üye Sürüş Sıralaması (Motor Türüne Göre)
  * Rota bazlı sürüş süresi & XP puan sıralaması

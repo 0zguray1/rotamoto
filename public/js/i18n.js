@@ -1,3 +1,4 @@
+// Developed by 0zguray
 /**
  * RotaMoto - Türkçe & İngilizce Uluslararasılaştırma (i18n) Modülü
  */
@@ -967,6 +968,10 @@ function updateLanguageUI() {
 
     const titleKey = (document.body && document.body.getAttribute("data-i18n-title")) || "siteTitle";
     document.title = t(titleKey);
+
+    if (window.RotaMotoSponsors && typeof window.RotaMotoSponsors.renderAll === "function") {
+        window.RotaMotoSponsors.renderAll();
+    }
 }
 
 document.addEventListener("DOMContentLoaded", function () {

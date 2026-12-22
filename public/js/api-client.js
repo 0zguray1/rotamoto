@@ -1,3 +1,4 @@
+// Developed by 0zguray
 /**
  * RotaMoto - Frontend API İstemcisi, Oturum Senkronizasyonu ve Güvenli Veri Taşıma (Migration)
  * PostgreSQL + Node.js backend aktifken tüm kalıcı verileri /api/* üzerinden yönetir;
@@ -10,8 +11,19 @@
         checked: false,
         apiAvailable: false,
         dbConnected: false,
+        staticLocalOnly: false,
+        environment: 'development',
+        isProduction: false,
+        latencyMs: null,
         reason: ''
     };
+
+    function isStaticLocalHosting() {
+        if (typeof window === 'undefined' || !window.location) return false;
+        const proto = String(window.location.protocol || '');
+        const host = String(window.location.hostname || '');
+        return proto === 'file:' || /\.github\.io$/i.test(host);
+    }
 
     let initPromise = null;
 
@@ -54,18 +66,43 @@
 
     async function checkHealth(force = false) {
         if (state.checked && !force) return state;
-        const res = await request('/api/health');
+        const staticHost = isStaticLocalHosting();
+        const host = (typeof window !== 'undefined' && window.location) ? String(window.location.hostname || '') : '';
+        const proto = (typeof window !== 'undefined' && window.location) ? String(window.location.protocol || '') : '';
+        const nonLocalDomain = Boolean(host && host !== 'localhost' && host !== '127.0.0.1' && proto !== 'file:' && !/\.github\.io$/i.test(host));
+        const res = await request('/api/health', { headers: { 'Cache-Control': 'no-cache' } });
         state.checked = true;
-        if (res.ok && res.data && res.data.ok) {
+        if (res.ok && res.data && (res.data.api === 'up' || res.data.ok)) {
             state.apiAvailable = true;
             state.dbConnected = Boolean(res.data.db && res.data.db.connected);
+            state.environment = res.data.environment || 'development';
+            state.isProduction = state.environment === 'production' || nonLocalDomain;
+            state.latencyMs = (res.data.db && typeof res.data.db.latencyMs === 'number') ? res.data.db.latencyMs : null;
+            state.staticLocalOnly = false;
             state.reason = (res.data.db && res.data.db.reason) || '';
         } else {
             state.apiAvailable = false;
             state.dbConnected = false;
+            state.environment = nonLocalDomain ? 'production' : 'development';
+            state.isProduction = nonLocalDomain;
+            state.latencyMs = null;
+            state.staticLocalOnly = staticHost || (res.status === 404 && typeof res.data === 'string');
             state.reason = res.message || 'API unreachable';
         }
         return state;
+    }
+
+    function getSystemStatusInfo(s = state) {
+        if (s.apiAvailable && s.dbConnected) {
+            return { code: 'ACTIVE', label: 'AKTİF', dbLabel: s.latencyMs !== null ? `BAĞLI (${s.latencyMs} ms)` : 'BAĞLI', dot: 'dot-green', color: 'var(--accent-green)' };
+        }
+        if (s.apiAvailable && !s.dbConnected) {
+            return { code: 'DB_ERROR', label: 'VERİTABANI HATASI', dbLabel: 'VERİTABANI HATASI', dot: 'dot-red', color: 'var(--accent-red)' };
+        }
+        if (s.staticLocalOnly) {
+            return { code: 'LOCAL_MODE', label: 'YEREL MOD', dbLabel: 'YEREL MOD', dot: 'dot-yellow', color: 'var(--accent-gold)' };
+        }
+        return { code: 'NO_CONNECTION', label: 'BAĞLANTI YOK', dbLabel: 'BAĞLANTI YOK', dot: 'dot-red', color: 'var(--accent-red)' };
     }
 
     function isDbActive() {
@@ -191,16 +228,20 @@
             window.__rotamotoDbRoutes = routesRes.data.routes;
         }
 
-        // Ekipler ve sürüş kayıtları
-        const [crewsRes, logsRes] = await Promise.all([
+        // Ekipler, sürüş kayıtları ve aktif sponsorlar
+        const [crewsRes, logsRes, sponsorsRes] = await Promise.all([
             request('/api/crews'),
-            request('/api/ride-logs')
+            request('/api/ride-logs'),
+            request('/api/sponsors')
         ]);
         if (crewsRes.ok && crewsRes.data && Array.isArray(crewsRes.data.crews)) {
             localStorage.setItem('rotamoto_crews', JSON.stringify(crewsRes.data.crews));
         }
         if (logsRes.ok && logsRes.data && Array.isArray(logsRes.data.rideLogs)) {
             window.__rotamotoDbRideLogs = logsRes.data.rideLogs;
+        }
+        if (sponsorsRes.ok && sponsorsRes.data && Array.isArray(sponsorsRes.data.sponsors)) {
+            window.__rotamotoDbSponsors = sponsorsRes.data.sponsors;
         }
 
         document.dispatchEvent(new CustomEvent('rotamoto:api-synced', { detail: { dbConnected: true } }));
@@ -229,6 +270,7 @@
         ready,
         checkHealth,
         isDbActive,
+        getSystemStatusInfo,
         request,
         syncSessionFromServer,
         exportLocalStorageBackup,
@@ -272,6 +314,9 @@
         getTickets: () => request('/api/tickets'),
         createTicket: (ticketObj) => request('/api/tickets', { method: 'POST', body: ticketObj }),
 
+        // Sponsors (Public + Admin)
+        getSponsors: () => request('/api/sponsors'),
+
         // Admin
         getAdminOverview: () => request('/api/admin/overview'),
         getAdminUser: (id) => request(`/api/admin/users/${encodeURIComponent(id)}`),
@@ -282,6 +327,7 @@
         rejectAdminRoute: (id, reason) => request(`/api/admin/routes/${encodeURIComponent(id)}/reject`, { method: 'POST', body: { reason } }),
         replyAdminTicket: (id, payload) => request(`/api/admin/tickets/${encodeURIComponent(id)}/reply`, { method: 'PUT', body: payload }),
         saveAdminSponsor: (payload) => request('/api/admin/sponsors', { method: 'POST', body: payload }),
+        setAdminSponsorStatus: (id, status) => request(`/api/admin/sponsors/${encodeURIComponent(id)}/status`, { method: 'PUT', body: { status } }),
         deleteAdminSponsor: (id) => request(`/api/admin/sponsors/${encodeURIComponent(id)}`, { method: 'DELETE' })
     };
 

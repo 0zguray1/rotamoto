@@ -1,3 +1,4 @@
+// Developed by 0zguray
 /**
  * RotaMoto - Ana Mantık & i18n Dil Entegrasyonu
  */
@@ -100,6 +101,9 @@ function setRouteCategoryFilter(cat) {
     });
 
     filterAndRenderRoutes();
+    if (window.RotaMotoSponsors && typeof window.RotaMotoSponsors.renderCategory === "function") {
+        window.RotaMotoSponsors.renderCategory();
+    }
     const routesEl = document.getElementById("routesSection");
     if (routesEl && cat !== "all") {
         routesEl.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -152,6 +156,9 @@ function setBikeCategoryFilter(cat) {
     });
 
     filterAndRenderRoutes();
+    if (window.RotaMotoSponsors && typeof window.RotaMotoSponsors.renderCategory === "function") {
+        window.RotaMotoSponsors.renderCategory();
+    }
 }
 
 function filterAndRenderRoutes() {
@@ -326,7 +333,12 @@ function renderRouteCards(routes) {
 }
 
 function setupEventListeners() {
-    document.getElementById("searchInput")?.addEventListener("input", filterAndRenderRoutes);
+    document.getElementById("searchInput")?.addEventListener("input", () => {
+        filterAndRenderRoutes();
+        if (window.RotaMotoSponsors && typeof window.RotaMotoSponsors.renderCategory === "function") {
+            window.RotaMotoSponsors.renderCategory();
+        }
+    });
     document.getElementById("filterRegion")?.addEventListener("change", filterAndRenderRoutes);
     document.getElementById("filterDifficulty")?.addEventListener("change", filterAndRenderRoutes);
 
@@ -601,7 +613,7 @@ function openRouteModal(routeId, skipTrack = false) {
                     <div style="width:48px; height:48px; background:rgba(255,183,0,0.15); border:1px solid #ffb700; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.5rem; flex-shrink:0;">
                         ${pit.icon || '☕'}
                     </div>
-                    <div style="flex:1;">
+                    <div style="flex:1; min-width:0;">
                         <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.4rem;">
                             <strong style="color:var(--text-main); font-family:var(--font-heading); font-size:1.05rem;">${pitTitle}</strong>
                             <div style="display:flex; align-items:center; gap:0.4rem;">
@@ -786,6 +798,7 @@ function openRouteModal(routeId, skipTrack = false) {
 
             <!-- Pitstops Section with Individual Pitstop Star Ratings -->
             <div class="modal-section">
+                ${(window.RotaMotoSponsors && typeof window.RotaMotoSponsors.buildRouteInlineSponsorHtml === "function") ? window.RotaMotoSponsors.buildRouteInlineSponsorHtml(route) : ''}
                 <h4 class="modal-section-title"><i class="fa-solid fa-mug-hot" style="color:var(--accent-gold);"></i> ${t('modalPitstopTitle')}</h4>
                 <div style="display:flex; flex-direction:column; gap:0.8rem;">
                     ${pitstopsHtml || `<p style="color:var(--text-muted); font-size:0.9rem;">${isEn ? 'Pitstops listed for this route...' : 'Bu rotada önerilen mekanlar listeleniyor...'}</p>`}
@@ -816,6 +829,12 @@ function openRouteModal(routeId, skipTrack = false) {
                     <button class="btn btn-primary" onclick="downloadGPX('${route.id}')">
                         <i class="fa-solid fa-file-arrow-down"></i> ${t('modalDownloadGpxBtn')}
                     </button>
+                    <button class="btn btn-secondary" onclick="downloadKML('${route.id}')" title="${isEn ? 'Best format for Google My Maps & Google Earth' : 'Google My Maps ve Google Earth için en uyumlu dosya'}">
+                        <i class="fa-solid fa-earth-europe"></i> ${isEn ? 'KML (Google Maps)' : 'KML (My Maps)'}
+                    </button>
+                    <button class="btn btn-secondary" onclick="openInGoogleMaps('${route.id}')" title="${isEn ? 'Open directions directly in Google Maps' : 'Doğrudan Google Maps uygulamasında aç ve kaydet'}">
+                        <i class="fa-solid fa-diamond-turn-right"></i> ${isEn ? 'Open in Google Maps' : "Google Maps'te Aç"}
+                    </button>
                     <button class="btn btn-danger-action" onclick="deleteRoute('${route.id}', event)">
                         <i class="fa-solid fa-trash-can"></i> ${isEn ? 'Delete Route' : 'Rotayı Sil'}
                     </button>
@@ -839,7 +858,7 @@ function openRouteModal(routeId, skipTrack = false) {
                         <i class="fa-solid fa-pen-to-square" style="color:var(--primary);"></i> ${t('addRouteReviewTitle')}
                     </h4>
 
-                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.8rem; margin-bottom:0.8rem;">
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap:0.8rem; margin-bottom:0.8rem;">
                         <div class="form-group">
                             <label class="form-label">${t('userNameLabel')}</label>
                             <input type="text" id="routeReviewName" class="form-input" placeholder="${t('userNamePlaceholder')}" />

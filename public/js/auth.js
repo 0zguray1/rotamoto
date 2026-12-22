@@ -1,3 +1,4 @@
+// Developed by 0zguray
 /**
  * RotaMoto - Üyelik, Sürücü Profili, Sürüş Süresi Kaydetme & Puanlama Sistemi (Gamification)
  */
@@ -1054,6 +1055,7 @@ function updateAuthUI() {
     const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
 
     if (user) {
+        const isAdmin = String(user.role || '').toLowerCase() === 'admin';
         const rankInfo = getRiderRankInfo(user.points);
         const avatarSrc = getUserAvatarSrc(user);
         authActionsContainer.innerHTML = `
@@ -1066,16 +1068,16 @@ function updateAuthUI() {
                 <div class="user-dropdown-menu" id="userDropdownMenu">
                     <div class="user-dropdown-header">
                         <strong style="color:var(--text-main); font-size:0.95rem; display:block;">${user.username}</strong>
-                        <span style="font-size:0.8rem; color:var(--text-muted);">${user.bikeModel}</span>
+                        <span style="font-size:0.8rem; color:var(--text-muted);">${isAdmin ? (isEn ? 'System Administrator' : 'Sistem Yöneticisi') : (user.bikeModel || '')}</span>
                         <div class="rank-progress-bar-container" style="margin-top:6px;">
                             <div class="rank-progress-bar" style="width: ${Math.min(100, (user.points / rankInfo.nextThreshold) * 100)}%;"></div>
                         </div>
                         <span style="font-size:0.72rem; color:var(--text-dim); display:block; margin-top:2px;">${user.points} / ${rankInfo.nextThreshold} XP (${isEn ? 'Next Level' : 'Sonraki Seviye'})</span>
                     </div>
 
-                    <div class="user-dropdown-item" onclick="window.location.href='profile.html'">
-                        <i class="fa-solid fa-id-badge" style="color:var(--primary);"></i>
-                        <span>${isEn ? 'My Garage & Rider Profile' : 'Garajım & Sürücü Profilim'}</span>
+                    <div class="user-dropdown-item" id="userDropdownPrimaryLink" onclick="window.location.href='${isAdmin ? 'admin.html' : 'profile.html'}'">
+                        <i class="fa-solid ${isAdmin ? 'fa-shield-halved' : 'fa-id-badge'}" style="color:var(--primary);"></i>
+                        <span>${isAdmin ? 'Admin Panel' : (isEn ? 'My Garage & Rider Profile' : 'Garajım & Sürücü Profilim')}</span>
                     </div>
                     <div class="user-dropdown-item" onclick="openProfileModal()">
                         <i class="fa-solid fa-user-gear" style="color:var(--text-muted);"></i>
@@ -1092,6 +1094,17 @@ function updateAuthUI() {
                 </div>
             </div>
         `;
+        document.querySelectorAll('[data-i18n="navProfileLink"]').forEach((el) => {
+            if (isAdmin) {
+                el.setAttribute('href', 'admin.html');
+                el.innerHTML = `<i class="fa-solid fa-shield-halved" style="color:var(--primary);"></i> Admin Panel`;
+            } else {
+                el.setAttribute('href', 'profile.html');
+                if (typeof t === 'function') {
+                    el.innerHTML = t('navProfileLink');
+                }
+            }
+        });
     } else {
         authActionsContainer.innerHTML = `
             <button type="button" class="btn-nav-login" onclick="openAuthModal('login')">
@@ -1101,6 +1114,12 @@ function updateAuthUI() {
                 ${isEn ? 'Sign Up' : 'Üye Ol'}
             </button>
         `;
+        document.querySelectorAll('[data-i18n="navProfileLink"]').forEach((el) => {
+            el.setAttribute('href', 'profile.html');
+            if (typeof t === 'function') {
+                el.innerHTML = t('navProfileLink');
+            }
+        });
     }
 }
 

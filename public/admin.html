@@ -4,6 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>RotaMoto – Admin Paneli</title>
+<link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg?v=20261221">
+<link rel="icon" type="image/x-icon" href="favicon.ico?v=20261221">
+<link rel="shortcut icon" href="favicon.ico?v=20261221">
+<link rel="icon" type="image/png" href="assets/icons/logo_emblem_square.png?v=20261221">
+<link rel="apple-touch-icon" href="assets/icons/logo_emblem_square.png?v=20261221">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -798,6 +803,9 @@
     border: 1px solid var(--border-glass);
     border-radius: var(--radius-md);
     padding: 22px;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
   }
 
   .card-title {
@@ -1129,24 +1137,32 @@
      RESPONSIVE
   ══════════════════════════════════════ */
   @media (max-width: 1200px) {
-    .stats-grid { grid-template-columns: repeat(2, 1fr); }
-    .dashboard-grid { grid-template-columns: 1fr; }
-    .settings-grid { grid-template-columns: 1fr; }
+    .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dashboard-grid { grid-template-columns: minmax(0, 1fr); }
+    .settings-grid { grid-template-columns: minmax(0, 1fr); }
   }
 
   @media (max-width: 900px) {
     .hamburger { display: flex; }
     .sidebar { transform: translateX(calc(-1 * var(--sidebar-width))); }
     .sidebar.open { transform: translateX(0); }
-    .main-content { margin-left: 0; }
+    .main-content { margin-left: 0; min-width: 0; max-width: 100%; }
   }
 
   @media (max-width: 600px) {
-    .stats-grid { grid-template-columns: 1fr; }
-    .content-area { padding: 16px; }
-    .topbar { padding: 0 16px; }
+    .stats-grid { grid-template-columns: minmax(0, 1fr); }
+    .content-area { padding: 12px; min-width: 0; }
+    .topbar { padding: 0 10px; gap: 8px; }
+    .topbar-right { gap: 6px; }
+    .card { padding: 14px; }
+    .table-scroll { max-width: 100%; overflow-x: auto; }
     .search-input { width: 100%; }
     .section-header { flex-direction: column; align-items: flex-start; }
+  }
+
+  @media (max-width: 440px) {
+    .clock-display { display: none; }
+    .topbar-title { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px; }
   }
 
   /* ─── TOAST ─── */
@@ -1920,8 +1936,12 @@
                 <span style="color:var(--accent-green);font-size:12px;font-weight:700;">AKTIF</span>
               </li>
               <li>
-                <span><span class="status-dot dot-yellow"></span>Backend (API)</span>
-                <span style="color:var(--accent-gold);font-size:12px;font-weight:700;">YEREL MOD</span>
+                <span><span class="status-dot dot-yellow" id="sys-api-dot"></span>Backend (API)</span>
+                <span id="sys-api-text" style="color:var(--accent-gold);font-size:12px;font-weight:700;">KONTROL EDİLİYOR...</span>
+              </li>
+              <li>
+                <span><span class="status-dot dot-yellow" id="sys-db-dot"></span>PostgreSQL Veritabanı</span>
+                <span id="sys-db-text" style="color:var(--accent-gold);font-size:12px;font-weight:700;">KONTROL EDİLİYOR...</span>
               </li>
               <li>
                 <span><span class="status-dot dot-green"></span>Admin Paneli</span>
@@ -2381,15 +2401,16 @@
   </div>
 </div>
 
-<!-- ═══ MODAL: YENİ REKLAM VEREN FİRMA EKLE ═══ -->
+<!-- ═══ MODAL: YENİ REKLAM VEREN FİRMA EKLE / DÜZENLE ═══ -->
 <div class="admin-modal-backdrop" id="addSponsorModal" onclick="if(event.target===this) closeAddSponsorModal()">
-  <div class="admin-modal-card">
+  <div class="admin-modal-card" style="max-width: 700px;">
     <div class="admin-modal-header">
-      <div class="admin-modal-title"><i class="fas fa-bullhorn"></i> Yeni Reklam Veren / Sponsor Ekle</div>
+      <div class="admin-modal-title" id="sp-modal-title"><i class="fas fa-bullhorn"></i> Yeni Reklam Veren / Sponsor Ekle</div>
       <button class="admin-modal-close" onclick="closeAddSponsorModal()"><i class="fas fa-times"></i></button>
     </div>
     <form id="addSponsorForm" onsubmit="saveNewSponsor(event)">
-      <div class="admin-modal-body">
+      <input type="hidden" id="sp-edit-id" value="">
+      <div class="admin-modal-body" style="max-height: 72vh; overflow-y: auto;">
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 12px;">
           <div class="settings-form-group" style="margin-bottom:0;">
             <label>Firma / Marka Adı *</label>
@@ -2411,6 +2432,79 @@
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 12px;">
           <div class="settings-form-group" style="margin-bottom:0;">
+            <label>Reklam Alanı / Türü *</label>
+            <select class="settings-input" id="sp-slot" required onchange="onSponsorSlotChange()" style="background:var(--bg-card);color:var(--text-main);">
+              <option value="Ana Sayfa Hero Banner">Ana Sayfa Hero Banner</option>
+              <option value="Rota İçi Pitstop Sponsoru">Rota İçi Pitstop Sponsoru</option>
+              <option value="Harita Sponsor İğnesi">Harita Sponsor İğnesi (Özel Lokasyon)</option>
+              <option value="Kategori Sponsoru">Kategori Sponsoru</option>
+            </select>
+          </div>
+          <div class="settings-form-group" style="margin-bottom:0;">
+            <label>Yayın Durumu *</label>
+            <select class="settings-input" id="sp-status" style="background:var(--bg-card);color:var(--text-main);">
+              <option value="active">Aktif</option>
+              <option value="inactive">Pasif</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Alan Bazlı Hedefleme -->
+        <div id="sp-route-group" style="display:none; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 12px; padding: 10px; border: 1px dashed var(--border-glass); border-radius: 8px;">
+          <div class="settings-form-group" style="margin-bottom:0;">
+            <label>İlgili Rota *</label>
+            <select class="settings-input" id="sp-target-route" style="background:var(--bg-card);color:var(--text-main);"></select>
+          </div>
+          <div class="settings-form-group" style="margin-bottom:0;">
+            <label>İlgili Mola Noktası (Opsiyonel)</label>
+            <input type="text" class="settings-input" id="sp-target-pitstop" placeholder="Örn: Tirilye Liman Kahvesi">
+          </div>
+        </div>
+
+        <div id="sp-category-group" style="display:none; margin-bottom: 12px; padding: 10px; border: 1px dashed var(--border-glass); border-radius: 8px;">
+          <div class="settings-form-group" style="margin-bottom:0;">
+            <label>Hedeflenen Rota / Motor Kategorisi *</label>
+            <select class="settings-input" id="sp-target-category" style="background:var(--bg-card);color:var(--text-main);">
+              <option value="mountain">Dağ Rotaları</option>
+              <option value="coastal">Sahil Rotaları</option>
+              <option value="nature">Doğa Rotaları</option>
+              <option value="historical">Tarihi Rotalar</option>
+              <option value="explore">Keşif Rotaları</option>
+              <option value="touring-chopper">Naked / Streetfighter</option>
+              <option value="racing">Racing / Supersport</option>
+              <option value="cross-enduro">Cross / Enduro</option>
+              <option value="adventure">Adventure / Touring</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="sp-coords-group" style="display:none; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 12px; padding: 10px; border: 1px dashed var(--border-glass); border-radius: 8px;">
+          <div class="settings-form-group" style="margin-bottom:0;">
+            <label>Harita Enlem (Lat) *</label>
+            <input type="number" step="any" class="settings-input" id="sp-lat" placeholder="Örn: 40.9885" min="-90" max="90">
+          </div>
+          <div class="settings-form-group" style="margin-bottom:0;">
+            <label>Harita Boylam (Lng) *</label>
+            <input type="number" step="any" class="settings-input" id="sp-lng" placeholder="Örn: 29.0294" min="-180" max="180">
+          </div>
+        </div>
+
+        <!-- Logo & Banner Görselleri -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 12px;">
+          <div class="settings-form-group" style="margin-bottom:0;">
+            <label>Sponsor Logosu (URL veya Yükle)</label>
+            <input type="text" class="settings-input" id="sp-logo-url" placeholder="https://... veya dosya seçin" style="margin-bottom:6px;">
+            <input type="file" id="sp-logo-file" accept="image/*" style="font-size:11px;color:var(--text-muted);" onchange="handleSponsorImageUpload(this, 'sp-logo-url')">
+          </div>
+          <div class="settings-form-group" style="margin-bottom:0;">
+            <label>Banner Görseli (URL veya Yükle)</label>
+            <input type="text" class="settings-input" id="sp-banner-url" placeholder="https://... veya dosya seçin" style="margin-bottom:6px;">
+            <input type="file" id="sp-banner-file" accept="image/*" style="font-size:11px;color:var(--text-muted);" onchange="handleSponsorImageUpload(this, 'sp-banner-url')">
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 12px;">
+          <div class="settings-form-group" style="margin-bottom:0;">
             <label>Yetkili Kişi & Telefon</label>
             <input type="text" class="settings-input" id="sp-contact" placeholder="Örn: Murat Can (+90 532 ...)">
           </div>
@@ -2420,31 +2514,18 @@
           </div>
         </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 12px;">
-          <div class="settings-form-group" style="margin-bottom:0;">
-            <label>Reklam Alanı / Türü *</label>
-            <select class="settings-input" id="sp-slot" required style="background:var(--bg-card);color:var(--text-main);">
-              <option value="Ana Sayfa Hero Banner">Ana Sayfa Hero Banner (Premium)</option>
-              <option value="Rota İçi Pitstop Sponsoru">Rota İçi Pitstop Sponsoru</option>
-              <option value="Harita Sponsor İğnesi">Harita Sponsor İğnesi (Özel Lokasyon)</option>
-              <option value="Kategori Sponsoru">Kategori Sponsoru (Naked/Racing/Cross)</option>
-              <option value="Popup Duyuru Kampanyası">Popup Duyuru Kampanyası</option>
-            </select>
-          </div>
-          <div class="settings-form-group" style="margin-bottom:0;">
-            <label>Anlaşma Tutarı / Bütçe (₺) *</label>
-            <input type="number" class="settings-input" id="sp-budget" required placeholder="Örn: 25000" min="0">
-          </div>
-        </div>
-
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 12px;">
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 12px;">
           <div class="settings-form-group" style="margin-bottom:0;">
             <label>Başlangıç Tarihi</label>
-            <input type="date" class="settings-input" id="sp-start" value="2026-11-01">
+            <input type="date" class="settings-input" id="sp-start">
           </div>
           <div class="settings-form-group" style="margin-bottom:0;">
             <label>Bitiş Tarihi</label>
-            <input type="date" class="settings-input" id="sp-end" value="2027-04-30">
+            <input type="date" class="settings-input" id="sp-end">
+          </div>
+          <div class="settings-form-group" style="margin-bottom:0;">
+            <label>Anlaşma Tutarı (₺)</label>
+            <input type="number" class="settings-input" id="sp-budget" placeholder="Örn: 25000" min="0" value="0">
           </div>
         </div>
 
@@ -2453,14 +2534,19 @@
           <input type="url" class="settings-input" id="sp-url" placeholder="https://www.firma.com.tr/kampanya">
         </div>
 
+        <div class="settings-form-group" style="margin-bottom: 12px;">
+          <label>Kampanya Açıklaması (Sitede Görünür)</label>
+          <textarea class="settings-input" id="sp-description" rows="2" placeholder="Ana sayfa banner ve haritada kullanıcılara gösterilecek kısa kampanya açıklaması..."></textarea>
+        </div>
+
         <div class="settings-form-group" style="margin-bottom: 0;">
-          <label>Kampanya Notu & Açıklama</label>
-          <textarea class="settings-input" id="sp-notes" rows="2" placeholder="Özel sözleşme maddeleri veya hedef kitle notları..."></textarea>
+          <label>Özel Yönetim Notu (Yalnızca Admin Görür)</label>
+          <textarea class="settings-input" id="sp-notes" rows="2" placeholder="Gizli anlaşma detayları veya iç yönetim notu..."></textarea>
         </div>
       </div>
       <div class="admin-modal-footer">
         <button type="button" class="btn-admin-secondary" onclick="closeAddSponsorModal()">İptal</button>
-        <button type="submit" class="btn-admin-primary"><i class="fas fa-check"></i> Firmayı Kaydet</button>
+        <button type="submit" class="btn-admin-primary"><i class="fas fa-check"></i> Kaydet</button>
       </div>
     </form>
   </div>
@@ -2596,9 +2682,20 @@ const MOCK_LOGS = [
 /* ══════════════════════════════════════
    AUTH
 ══════════════════════════════════════ */
+function canUseLocalAdminFallback(healthState) {
+  if (!healthState) return false;
+  const host = (window.location && window.location.hostname) || '';
+  const proto = (window.location && window.location.protocol) || '';
+  const isLocalHost = (host === 'localhost' || host === '127.0.0.1' || proto === 'file:');
+  if (!isLocalHost) return false;
+  if (healthState.isProduction || healthState.environment === 'production') return false;
+  if (healthState.apiAvailable && !healthState.dbConnected) return false;
+  return true;
+}
+
 async function checkSession() {
   if (window.RotaMotoApi) {
-    const h = await window.RotaMotoApi.checkHealth();
+    const h = await window.RotaMotoApi.checkHealth(true);
     if (h.dbConnected) {
       const me = await window.RotaMotoApi.getMe();
       if (me.ok && me.data && me.data.user && me.data.user.role === 'admin') {
@@ -2608,6 +2705,19 @@ async function checkSession() {
       }
       localStorage.removeItem(SESSION_KEY);
       showLogin();
+      return;
+    }
+    if (!canUseLocalAdminFallback(h)) {
+      localStorage.removeItem(SESSION_KEY);
+      showLogin();
+      const errEl = document.getElementById('login-error');
+      const errMsg = document.getElementById('login-error-msg');
+      if (errEl && errMsg) {
+        errMsg.textContent = h.isProduction
+          ? 'Üretim modunda veritabanı bağlantısı kesildiği için yönetici erişimi güvenlik amacıyla engellendi.'
+          : 'Veritabanı bağlantısı kesildiği için yönetici oturumu kapatıldı. Lütfen PostgreSQL bağlantısını kontrol edin.';
+        errEl.classList.add('show');
+      }
       return;
     }
   }
@@ -2634,7 +2744,7 @@ document.getElementById('login-form').addEventListener('submit', async function(
   const errEl = document.getElementById('login-error');
 
   if (window.RotaMotoApi) {
-    const h = await window.RotaMotoApi.checkHealth();
+    const h = await window.RotaMotoApi.checkHealth(true);
     if (h.dbConnected) {
       const res = await window.RotaMotoApi.login(u, p);
       if (res.ok && res.data && res.data.user && res.data.user.role === 'admin') {
@@ -2647,6 +2757,15 @@ document.getElementById('login-form').addEventListener('submit', async function(
         document.getElementById('login-password').value = '';
         document.getElementById('login-password').focus();
       }
+      return;
+    }
+    if (!canUseLocalAdminFallback(h)) {
+      localStorage.removeItem(SESSION_KEY);
+      document.getElementById('login-error-msg').textContent = h.isProduction
+        ? 'Üretim modunda veritabanı bağlantısı olmadan yerel yönetici girişine izin verilmez.'
+        : 'PostgreSQL veritabanı bağlantısı kapalı. Sunucu açıkken yerel yönetici girişine izin verilmez.';
+      errEl.classList.add('show');
+      document.getElementById('login-password').value = '';
       return;
     }
   }
@@ -2716,6 +2835,7 @@ document.querySelectorAll('.nav-item[data-section]').forEach(item => {
       target.querySelectorAll('.search-input').forEach(inp => { inp.value = ''; });
     }
     document.getElementById('page-title').textContent = pageTitles[sec] || sec;
+    if (sec === 'dashboard') updateAdminSystemStatus();
     if (sec === 'members') renderMembers('');
     if (sec === 'sponsors') renderSponsors('');
     if (sec === 'crews') renderAdminCrews('');
@@ -2891,6 +3011,24 @@ async function initPanel() {
         if (Array.isArray(ov.data.crews)) {
           localStorage.setItem('rotamoto_crews', JSON.stringify(ov.data.crews));
         }
+        // Tarayıcıda kalan özel (örnek dışı) sponsor varsa bir defalık PostgreSQL'e senkronla
+        const rawLsSp = localStorage.getItem('rotamoto_sponsors');
+        if (rawLsSp && !localStorage.getItem('rotamoto_sponsors_pg_synced')) {
+          const lsList = JSON.parse(rawLsSp);
+          const dbIds = new Set((ov.data.sponsors || []).map(x => String(x.id)));
+          const demoIds = new Set(['sp_1', 'sp_2', 'sp_3', 'sp_4']);
+          if (Array.isArray(lsList)) {
+            for (const sp of lsList) {
+              if (sp && sp.id && sp.name && !demoIds.has(String(sp.id)) && !dbIds.has(String(sp.id))) {
+                const sv = await window.RotaMotoApi.saveAdminSponsor(sp);
+                if (sv && sv.ok && sv.data && sv.data.sponsor) {
+                  window.__adminDbOverview.sponsors.unshift(sv.data.sponsor);
+                }
+              }
+            }
+          }
+          localStorage.setItem('rotamoto_sponsors_pg_synced', '1');
+        }
       } catch(e) {}
     }
   }
@@ -2899,6 +3037,7 @@ async function initPanel() {
     document.querySelectorAll('.search-input').forEach(inp => { inp.value = ''; });
   }, 150);
   renderDashboard();
+  updateAdminSystemStatus();
   renderMembers();
   renderRoutes();
   renderRideLogs();
@@ -3420,18 +3559,93 @@ function updateLsUsage() {
   if (el) el.value = kb + ' KB kullanılıyor (~' + total + ' karakter)';
 }
 
+async function updateAdminSystemStatus() {
+  const apiDot = document.getElementById('sys-api-dot');
+  const apiText = document.getElementById('sys-api-text');
+  const dbDot = document.getElementById('sys-db-dot');
+  const dbText = document.getElementById('sys-db-text');
+  if (!apiText || !apiDot) return;
+
+  let info = { code: 'LOCAL_MODE', label: 'YEREL MOD', dbLabel: 'YEREL MOD', dot: 'dot-yellow', color: 'var(--accent-gold)' };
+
+  if (window.RotaMotoApi && typeof window.RotaMotoApi.checkHealth === 'function') {
+    const h = await window.RotaMotoApi.checkHealth(true);
+    info = window.RotaMotoApi.getSystemStatusInfo(h);
+  } else {
+    try {
+      const resp = await fetch('/api/health', { cache: 'no-store' });
+      const ct = resp.headers.get('content-type') || '';
+      if (resp.ok && ct.includes('application/json')) {
+        const data = await resp.json();
+        if (data && data.db && data.db.connected) {
+          info = { code: 'ACTIVE', label: 'AKTİF', dbLabel: 'BAĞLI', dot: 'dot-green', color: 'var(--accent-green)' };
+        } else {
+          info = { code: 'DB_ERROR', label: 'VERİTABANI HATASI', dbLabel: 'VERİTABANI HATASI', dot: 'dot-red', color: 'var(--accent-red)' };
+        }
+      } else {
+        info = { code: 'LOCAL_MODE', label: 'YEREL MOD', dbLabel: 'YEREL MOD', dot: 'dot-yellow', color: 'var(--accent-gold)' };
+      }
+    } catch (e) {
+      const isStatic = window.location.protocol === 'file:' || /\.github\.io$/i.test(window.location.hostname || '');
+      info = isStatic
+        ? { code: 'LOCAL_MODE', label: 'YEREL MOD', dbLabel: 'YEREL MOD', dot: 'dot-yellow', color: 'var(--accent-gold)' }
+        : { code: 'NO_CONNECTION', label: 'BAĞLANTI YOK', dbLabel: 'BAĞLANTI YOK', dot: 'dot-red', color: 'var(--accent-red)' };
+    }
+  }
+
+  apiDot.className = 'status-dot ' + info.dot;
+  apiText.textContent = info.label;
+  apiText.style.color = info.color;
+
+  if (dbDot && dbText) {
+    if (info.code === 'ACTIVE') {
+      dbDot.className = 'status-dot dot-green';
+      dbText.textContent = info.dbLabel;
+      dbText.style.color = 'var(--accent-green)';
+    } else if (info.code === 'DB_ERROR') {
+      dbDot.className = 'status-dot dot-red';
+      dbText.textContent = 'VERİTABANI HATASI';
+      dbText.style.color = 'var(--accent-red)';
+    } else if (info.code === 'LOCAL_MODE') {
+      dbDot.className = 'status-dot dot-yellow';
+      dbText.textContent = 'YEREL MOD';
+      dbText.style.color = 'var(--accent-gold)';
+    } else {
+      dbDot.className = 'status-dot dot-red';
+      dbText.textContent = 'BAĞLANTI YOK';
+      dbText.style.color = 'var(--accent-red)';
+    }
+  }
+}
+
 function handleChangePassword() {
   const cur = document.getElementById('s-cur-pass').value;
   const n1 = document.getElementById('s-new-pass').value;
   const n2 = document.getElementById('s-new-pass2').value;
   if (!cur || !n1 || !n2) { showToast('Tüm alanları doldurun!', 'error'); return; }
-  if (!ADMIN_PASSWORDS.includes(cur)) { showToast('Mevcut şifre hatalı!', 'error'); return; }
   if (n1 !== n2) { showToast('Yeni şifreler uyuşmuyor!', 'error'); return; }
   if (n1.length < 6) { showToast('Şifre en az 6 karakter olmalı!', 'error'); return; }
-  showToast('Şifre güncellendi (yeniden başlatınca aktif olur)', 'success');
-  document.getElementById('s-cur-pass').value = '';
-  document.getElementById('s-new-pass').value = '';
-  document.getElementById('s-new-pass2').value = '';
+
+  (async () => {
+    if (window.RotaMotoApi && window.RotaMotoApi.isDbActive()) {
+      const me = await window.RotaMotoApi.getMe();
+      const email = me.ok && me.data && me.data.user ? me.data.user.email : 'admin@rotamoto.com';
+      const chk = await window.RotaMotoApi.login(email, cur);
+      if (!chk.ok) { showToast('Mevcut şifre hatalı!', 'error'); return; }
+      const upd = await window.RotaMotoApi.updateProfileSettings({ newPassword: n1 });
+      if (!upd.ok) { showToast(upd.message || 'Şifre güncellenemedi.', 'error'); return; }
+      showToast('Yönetici şifresi PostgreSQL üzerinde güncellendi.', 'success');
+    } else {
+      const pHash = (typeof hashPassword === 'function') ? await hashPassword(cur) : '';
+      if (!ADMIN_PASS_HASHES.includes(pHash)) { showToast('Mevcut şifre hatalı!', 'error'); return; }
+      const newHash = (typeof hashPassword === 'function') ? await hashPassword(n1) : '';
+      if (newHash) ADMIN_PASS_HASHES[0] = newHash;
+      showToast('Şifre güncellendi.', 'success');
+    }
+    document.getElementById('s-cur-pass').value = '';
+    document.getElementById('s-new-pass').value = '';
+    document.getElementById('s-new-pass2').value = '';
+  })();
 }
 
 function confirmClearData() {
@@ -3496,36 +3710,48 @@ const DEMO_SPONSORS = [
     id: 'sp_4',
     name: 'Pirelli Moto Türkiye',
     category: 'Lastik & Jant',
-    slot: 'Kategori Sponsoru',
+    slot: 'Ana Sayfa Hero Banner',
+    logoUrl: 'assets/sponsors/pirelli-logo.svg',
+    bannerUrl: 'assets/img_racing_mountain.jpg',
     contact: 'Burak Yıldız (0533 777 88 99)',
     email: 'iletisim@pirelli.com.tr',
     startDate: '2026-09-01',
-    endDate: '2026-11-30',
+    endDate: '2027-06-01',
     budget: 38000,
     url: 'https://www.pirelli.com',
-    status: 'inactive',
-    notes: 'Racing ve Supersport kategorileri tepe sponsorluğu tamamlandı.'
+    status: 'active',
+    notes: 'Diablo Rosso IV yüksek performans motosiklet lastiği kampanyası.'
   }
 ];
 
 let sponsorStatusFilter = 'all';
 
 function getSponsors() {
+  if (window.__adminDbOverview && Array.isArray(window.__adminDbOverview.sponsors)) {
+    return window.__adminDbOverview.sponsors;
+  }
   try {
     const raw = localStorage.getItem('rotamoto_sponsors');
     if (!raw) {
-      localStorage.setItem('rotamoto_sponsors', JSON.stringify(DEMO_SPONSORS));
-      return DEMO_SPONSORS;
+      return [];
     }
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : DEMO_SPONSORS;
+    return Array.isArray(parsed) ? parsed : [];
   } catch(e) {
-    return DEMO_SPONSORS;
+    return [];
   }
 }
 
 function saveSponsorsToStorage(list) {
   localStorage.setItem('rotamoto_sponsors', JSON.stringify(list));
+}
+
+function isSponsorDateActiveAdmin(s) {
+  if (!s || s.status !== 'active') return { active: false, reason: 'Pasif' };
+  const today = new Date().toISOString().slice(0, 10);
+  if (s.startDate && s.startDate > today) return { active: false, reason: 'Zamanlanmış' };
+  if (s.endDate && s.endDate < today) return { active: false, reason: 'Süresi Doldu' };
+  return { active: true, reason: 'Yayında' };
 }
 
 function renderSponsors(filterText) {
@@ -3536,9 +3762,9 @@ function renderSponsors(filterText) {
   if (filterText) {
     const q = filterText.toLowerCase();
     list = list.filter(s =>
-      s.name.toLowerCase().includes(q) ||
-      s.category.toLowerCase().includes(q) ||
-      s.slot.toLowerCase().includes(q) ||
+      (s.name || '').toLowerCase().includes(q) ||
+      (s.category || '').toLowerCase().includes(q) ||
+      (s.slot || '').toLowerCase().includes(q) ||
       (s.contact && s.contact.toLowerCase().includes(q))
     );
   }
@@ -3552,7 +3778,7 @@ function renderSponsors(filterText) {
 
   // İstatistik Kartlarını Güncelle
   const totalCount = sponsors.length;
-  const activeCount = sponsors.filter(s => s.status === 'active').length;
+  const activeCount = sponsors.filter(s => isSponsorDateActiveAdmin(s).active).length;
   const totalRevenue = sponsors
     .filter(s => s.status === 'active')
     .reduce((sum, s) => sum + (Number(s.budget) || 0), 0);
@@ -3560,7 +3786,6 @@ function renderSponsors(filterText) {
   const elTotal = document.getElementById('stat-sponsors-total');
   const elActive = document.getElementById('stat-sponsors-active');
   const elRev = document.getElementById('stat-sponsors-revenue');
-  const elNavBadge = document.getElementById('sponsors-nav-badge');
   const elCountBadge = document.getElementById('sponsors-count-badge');
 
   if (elTotal) elTotal.textContent = totalCount;
@@ -3581,33 +3806,52 @@ function renderSponsors(filterText) {
   list.forEach((s, idx) => {
     const tr = document.createElement('tr');
     const isActive = s.status === 'active';
+    const liveState = isSponsorDateActiveAdmin(s);
+    const targetInfo = s.slot === 'Rota İçi Pitstop Sponsoru'
+      ? (s.targetRouteId || 'Rota seçilmedi')
+      : (s.slot === 'Kategori Sponsoru'
+          ? (s.targetCategory || 'Kategori yok')
+          : (s.slot === 'Harita Sponsor İğnesi' && s.lat != null && s.lng != null ? `${Number(s.lat).toFixed(3)}, ${Number(s.lng).toFixed(3)}` : ''));
+    const logoVisual = s.logoUrl
+      ? `<img src="${escHtml(s.logoUrl)}" alt="" style="height:34px;min-width:34px;max-width:74px;width:auto;border-radius:8px;object-fit:contain;background:#FFFFFF;padding:3px 6px;border:1px solid var(--border-glass);">`
+      : `<div class="sponsor-logo-circle">${escHtml((s.name || 'S').charAt(0).toUpperCase())}</div>`;
+
+    const badgeClass = liveState.active ? 'active' : 'inactive';
+    const badgeLabel = liveState.active ? '● Yayında' : (isActive ? `⌛ ${liveState.reason}` : '○ Pasif');
+
     tr.innerHTML = `
       <td style="color:var(--text-dim);font-size:12px">${idx+1}</td>
       <td>
         <div class="user-cell">
-          <div class="sponsor-logo-circle">${s.name.charAt(0).toUpperCase()}</div>
+          ${logoVisual}
           <div>
-            <div class="user-name">${escHtml(s.name)}</div>
-            ${s.url ? `<a href="${escHtml(s.url)}" target="_blank" style="font-size:11px;color:var(--primary);text-decoration:none;"><i class="fas fa-external-link-alt" style="font-size:9px;"></i> Siteyi Aç</a>` : ''}
+            <div class="user-name">${escHtml(s.name)} ${s.isSeed ? '<span style="font-size:10px;color:var(--primary);margin-left:4px;">ÖRNEK</span>' : ''}</div>
+            ${s.url ? `<a href="${escHtml(s.url)}" target="_blank" rel="noopener" style="font-size:11px;color:var(--primary);text-decoration:none;"><i class="fas fa-external-link-alt" style="font-size:9px;"></i> Siteyi Aç</a>` : ''}
           </div>
         </div>
       </td>
       <td style="color:var(--text-muted);font-size:13px;">${escHtml(s.category)}</td>
-      <td><span class="badge-sponsor-slot">${escHtml(s.slot)}</span></td>
+      <td>
+        <span class="badge-sponsor-slot">${escHtml(s.slot)}</span>
+        ${targetInfo ? `<div style="font-size:11px;color:var(--text-dim);margin-top:3px;">${escHtml(targetInfo)}</div>` : ''}
+      </td>
       <td style="font-size:12px;color:var(--text-muted);">${escHtml(s.contact || '—')}<br><span style="color:var(--text-dim);">${escHtml(s.email || '')}</span></td>
       <td style="color:var(--text-dim);font-size:12px">${s.startDate || '—'} / ${s.endDate || '—'}</td>
       <td style="font-weight:700;color:var(--accent-gold);font-family:var(--font-heading);">${Number(s.budget || 0).toLocaleString('tr-TR')} ₺</td>
       <td>
-        <span class="badge badge-${isActive ? 'active' : 'inactive'}" style="cursor:pointer;" onclick="toggleSponsorStatus('${s.id}')" title="Durumu değiştirmek için tıklayın">
-          ${isActive ? '● Aktif' : '○ Pasif'}
+        <span class="badge badge-${badgeClass}" style="cursor:pointer;" onclick="toggleSponsorStatus('${escHtml(s.id)}')" title="Durumu değiştirmek için tıklayın">
+          ${badgeLabel}
         </span>
       </td>
       <td>
         <div style="display:flex;gap:6px;">
-          <button class="btn-icon ${isActive ? 'toggle-on' : 'toggle-off'}" onclick="toggleSponsorStatus('${s.id}')" title="${isActive ? 'Kampanyayı Duraklat' : 'Kampanyayı Aktifleştir'}">
+          <button class="btn-icon view" onclick="editSponsor('${escHtml(s.id)}')" title="Düzenle">
+            <i class="fas fa-pen"></i>
+          </button>
+          <button class="btn-icon ${isActive ? 'toggle-on' : 'toggle-off'}" onclick="toggleSponsorStatus('${escHtml(s.id)}')" title="${isActive ? 'Kampanyayı Duraklat' : 'Kampanyayı Aktifleştir'}">
             <i class="fas fa-power-off"></i>
           </button>
-          <button class="btn-icon danger" onclick="deleteSponsor('${s.id}')" title="Firmayı Sil">
+          <button class="btn-icon danger" onclick="deleteSponsor('${escHtml(s.id)}')" title="Firmayı Sil">
             <i class="fas fa-trash-alt"></i>
           </button>
         </div>
@@ -3622,12 +3866,98 @@ function filterSponsorsByStatus(st) {
   renderSponsors(document.getElementById('sponsor-search')?.value);
 }
 
+function populateSponsorRouteOptions(selectedId = '') {
+  const sel = document.getElementById('sp-target-route');
+  if (!sel) return;
+  const routes = (window.__adminDbOverview && Array.isArray(window.__adminDbOverview.routes))
+    ? window.__adminDbOverview.routes
+    : (typeof MOCK_ROUTES !== 'undefined' ? MOCK_ROUTES : []);
+  sel.innerHTML = routes.map(r => `<option value="${escHtml(r.id)}">${escHtml(r.title || r.id)}</option>`).join('');
+  if (selectedId) sel.value = selectedId;
+}
+
+function onSponsorSlotChange() {
+  const slot = document.getElementById('sp-slot')?.value || '';
+  const routeGrp = document.getElementById('sp-route-group');
+  const catGrp = document.getElementById('sp-category-group');
+  const coordsGrp = document.getElementById('sp-coords-group');
+  if (routeGrp) routeGrp.style.display = (slot === 'Rota İçi Pitstop Sponsoru') ? 'grid' : 'none';
+  if (catGrp) catGrp.style.display = (slot === 'Kategori Sponsoru') ? 'block' : 'none';
+  if (coordsGrp) coordsGrp.style.display = (slot === 'Harita Sponsor İğnesi') ? 'grid' : 'none';
+}
+
+function handleSponsorImageUpload(inputEl, targetInputId) {
+  const file = inputEl && inputEl.files && inputEl.files[0];
+  if (!file) return;
+  if (!file.type.match(/^image\//)) {
+    showToast('Lütfen geçerli bir görsel seçin.', 'error');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    const img = new Image();
+    img.onload = function() {
+      const maxDim = 960;
+      let w = img.width, h = img.height;
+      if (w > maxDim || h > maxDim) {
+        if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+        else { w = Math.round(w * maxDim / h); h = maxDim; }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      const out = canvas.toDataURL('image/jpeg', 0.85);
+      const target = document.getElementById(targetInputId);
+      if (target) target.value = out;
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
 function openAddSponsorModal() {
   const modal = document.getElementById('addSponsorModal');
   if (modal) {
-    modal.classList.add('show');
     document.getElementById('addSponsorForm').reset();
+    document.getElementById('sp-edit-id').value = '';
+    document.getElementById('sp-modal-title').innerHTML = '<i class="fas fa-bullhorn"></i> Yeni Reklam Veren / Sponsor Ekle';
+    document.getElementById('sp-start').value = new Date().toISOString().slice(0, 10);
+    const nextYear = new Date();
+    nextYear.setMonth(nextYear.getMonth() + 6);
+    document.getElementById('sp-end').value = nextYear.toISOString().slice(0, 10);
+    populateSponsorRouteOptions();
+    onSponsorSlotChange();
+    modal.classList.add('show');
   }
+}
+
+function editSponsor(id) {
+  const list = getSponsors();
+  const sp = list.find(s => String(s.id) === String(id));
+  if (!sp) return;
+  document.getElementById('sp-edit-id').value = sp.id;
+  document.getElementById('sp-modal-title').innerHTML = '<i class="fas fa-pen"></i> Sponsoru Düzenle';
+  document.getElementById('sp-name').value = sp.name || '';
+  document.getElementById('sp-category').value = sp.category || 'Motosiklet Ekipman & Kask';
+  document.getElementById('sp-slot').value = sp.slot || 'Ana Sayfa Hero Banner';
+  document.getElementById('sp-status').value = sp.status || 'active';
+  document.getElementById('sp-logo-url').value = sp.logoUrl || '';
+  document.getElementById('sp-banner-url').value = sp.bannerUrl || '';
+  document.getElementById('sp-contact').value = sp.contact || '';
+  document.getElementById('sp-email').value = sp.email || '';
+  document.getElementById('sp-budget').value = Number(sp.budget) || 0;
+  document.getElementById('sp-start').value = sp.startDate || '';
+  document.getElementById('sp-end').value = sp.endDate || '';
+  document.getElementById('sp-url').value = sp.url || '';
+  document.getElementById('sp-description').value = sp.description || '';
+  document.getElementById('sp-notes').value = sp.notes || '';
+  populateSponsorRouteOptions(sp.targetRouteId || '');
+  document.getElementById('sp-target-pitstop').value = sp.targetPitstopName || '';
+  document.getElementById('sp-target-category').value = sp.targetCategory || 'mountain';
+  document.getElementById('sp-lat').value = (sp.lat !== null && sp.lat !== undefined) ? sp.lat : '';
+  document.getElementById('sp-lng').value = (sp.lng !== null && sp.lng !== undefined) ? sp.lng : '';
+  onSponsorSlotChange();
+  document.getElementById('addSponsorModal').classList.add('show');
 }
 
 function closeAddSponsorModal() {
@@ -3635,26 +3965,38 @@ function closeAddSponsorModal() {
   if (modal) modal.classList.remove('show');
 }
 
-function saveNewSponsor(e) {
+async function saveNewSponsor(e) {
   e.preventDefault();
+  const editId = document.getElementById('sp-edit-id').value.trim();
   const name = document.getElementById('sp-name').value.trim();
   const category = document.getElementById('sp-category').value;
   const contact = document.getElementById('sp-contact').value.trim();
   const email = document.getElementById('sp-email').value.trim();
   const slot = document.getElementById('sp-slot').value;
+  const status = document.getElementById('sp-status').value === 'inactive' ? 'inactive' : 'active';
   const budget = Number(document.getElementById('sp-budget').value) || 0;
   const startDate = document.getElementById('sp-start').value;
   const endDate = document.getElementById('sp-end').value;
   const url = document.getElementById('sp-url').value.trim();
+  const description = document.getElementById('sp-description').value.trim();
   const notes = document.getElementById('sp-notes').value.trim();
+  const logoUrl = document.getElementById('sp-logo-url').value.trim();
+  const bannerUrl = document.getElementById('sp-banner-url').value.trim();
+  const targetRouteId = (slot === 'Rota İçi Pitstop Sponsoru') ? (document.getElementById('sp-target-route').value || '') : '';
+  const targetPitstopName = (slot === 'Rota İçi Pitstop Sponsoru') ? document.getElementById('sp-target-pitstop').value.trim() : '';
+  const targetCategory = (slot === 'Kategori Sponsoru') ? (document.getElementById('sp-target-category').value || '') : '';
+  const rawLat = document.getElementById('sp-lat').value.trim();
+  const rawLng = document.getElementById('sp-lng').value.trim();
+  const lat = (slot === 'Harita Sponsor İğnesi' && rawLat !== '') ? Number(rawLat) : null;
+  const lng = (slot === 'Harita Sponsor İğnesi' && rawLng !== '') ? Number(rawLng) : null;
 
   if (!name) {
     showToast('Firma adı zorunludur!', 'error');
     return;
   }
 
-  const newSponsor = {
-    id: 'sp_' + Date.now(),
+  const payload = {
+    id: editId || ('sp_' + Date.now()),
     name,
     category,
     contact,
@@ -3664,36 +4006,86 @@ function saveNewSponsor(e) {
     startDate,
     endDate,
     url,
+    description,
     notes,
-    status: 'active'
+    status,
+    logoUrl,
+    bannerUrl,
+    targetRouteId,
+    targetPitstopName,
+    targetCategory,
+    lat,
+    lng
   };
 
-  const list = getSponsors();
-  list.unshift(newSponsor);
-  saveSponsorsToStorage(list);
+  if (window.RotaMotoApi && window.RotaMotoApi.isDbActive()) {
+    const res = await window.RotaMotoApi.saveAdminSponsor(payload);
+    if (!res.ok) {
+      showToast(res.message || 'Sponsor kaydedilemedi.', 'error');
+      return;
+    }
+    const saved = res.data.sponsor;
+    if (!window.__adminDbOverview) window.__adminDbOverview = {};
+    if (!Array.isArray(window.__adminDbOverview.sponsors)) window.__adminDbOverview.sponsors = [];
+    const idx = window.__adminDbOverview.sponsors.findIndex(x => String(x.id) === String(saved.id));
+    if (idx !== -1) window.__adminDbOverview.sponsors[idx] = saved;
+    else window.__adminDbOverview.sponsors.unshift(saved);
+  } else {
+    const list = getSponsors();
+    const idx = list.findIndex(x => String(x.id) === String(payload.id));
+    if (idx !== -1) list[idx] = payload;
+    else list.unshift(payload);
+    saveSponsorsToStorage(list);
+  }
 
   closeAddSponsorModal();
   renderSponsors();
-  showToast(`🎉 "${name}" reklam veren olarak eklendi!`, 'success');
+  renderDashboard();
+  showToast(editId ? `✅ "${name}" güncellendi!` : `🎉 "${name}" reklam veren olarak eklendi!`, 'success');
 }
 
-function toggleSponsorStatus(id) {
+async function toggleSponsorStatus(id) {
   const list = getSponsors();
-  const sp = list.find(s => s.id === id);
+  const sp = list.find(s => String(s.id) === String(id));
   if (!sp) return;
-  sp.status = (sp.status === 'active') ? 'inactive' : 'active';
-  saveSponsorsToStorage(list);
+  const nextStatus = (sp.status === 'active') ? 'inactive' : 'active';
+
+  if (window.RotaMotoApi && window.RotaMotoApi.isDbActive()) {
+    const res = await window.RotaMotoApi.setAdminSponsorStatus(id, nextStatus);
+    if (!res.ok) {
+      showToast(res.message || 'Durum değiştirilemedi.', 'error');
+      return;
+    }
+    sp.status = res.data.sponsor.status;
+  } else {
+    sp.status = nextStatus;
+    saveSponsorsToStorage(list);
+  }
   renderSponsors(document.getElementById('sponsor-search')?.value);
-  showToast(`Firma durumu: ${sp.status === 'active' ? 'Aktif' : 'Pasif'}`, 'info');
+  renderDashboard();
+  showToast(`Firma durumu: ${nextStatus === 'active' ? 'Aktif' : 'Pasif'}`, 'info');
 }
 
-function deleteSponsor(id) {
+async function deleteSponsor(id) {
   if (!confirm('Bu reklam veren firmayı silmek istediğinizden emin misiniz?')) return;
-  let list = getSponsors();
-  const target = list.find(s => s.id === id);
-  list = list.filter(s => s.id !== id);
-  saveSponsorsToStorage(list);
+  const list = getSponsors();
+  const target = list.find(s => String(s.id) === String(id));
+
+  if (window.RotaMotoApi && window.RotaMotoApi.isDbActive()) {
+    const res = await window.RotaMotoApi.deleteAdminSponsor(id);
+    if (!res.ok) {
+      showToast(res.message || 'Sponsor silinemedi.', 'error');
+      return;
+    }
+    if (window.__adminDbOverview && Array.isArray(window.__adminDbOverview.sponsors)) {
+      window.__adminDbOverview.sponsors = window.__adminDbOverview.sponsors.filter(s => String(s.id) !== String(id));
+    }
+  } else {
+    const nextList = list.filter(s => String(s.id) !== String(id));
+    saveSponsorsToStorage(nextList);
+  }
   renderSponsors(document.getElementById('sponsor-search')?.value);
+  renderDashboard();
   showToast(`"${target ? target.name : 'Firma'}" başarıyla silindi.`, 'success');
 }
 
@@ -4351,6 +4743,7 @@ function deleteTicketAdmin(ticketId) {
 ══════════════════════════════════════ */
 checkSession();
 </script>
+<!-- Built by 0zguray | RotaMoto -->
 </body>
 </html>
 

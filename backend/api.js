@@ -1,3 +1,4 @@
+// Developed by 0zguray
 const { URL } = require('url');
 const { query, withTransaction, checkDbHealth } = require('./db');
 const {
@@ -484,6 +485,45 @@ function mapReviewRow(r) {
     };
 }
 
+function mapSponsorRow(s, includeAdminFields = false) {
+    const pub = {
+        id: s.id,
+        name: s.name || '',
+        category: s.category || '',
+        slot: s.slot || '',
+        url: s.url || '',
+        logoUrl: s.logo_url || '',
+        bannerUrl: s.banner_url || '',
+        targetRouteId: s.target_route_id || '',
+        targetPitstopName: s.target_pitstop_name || '',
+        targetCategory: s.target_category || '',
+        lat: s.lat !== null && s.lat !== undefined && s.lat !== '' ? Number(s.lat) : null,
+        lng: s.lng !== null && s.lng !== undefined && s.lng !== '' ? Number(s.lng) : null,
+        description: s.public_description || '',
+        status: s.status || 'active'
+    };
+    if (includeAdminFields) {
+        pub.startDate = s.start_date || '';
+        pub.endDate = s.end_date || '';
+        pub.isSeed = Boolean(s.is_seed);
+        pub.notes = s.notes || '';
+        pub.createdAt = s.created_at;
+        pub.contact = s.contact || '';
+        pub.email = s.email || '';
+        pub.budget = Number(s.budget) || 0;
+    }
+    return pub;
+}
+
+function isSponsorDateActive(s, todayStr) {
+    if (!s || s.status !== 'active') return false;
+    const start = String(s.start_date || s.startDate || '').trim();
+    const end = String(s.end_date || s.endDate || '').trim();
+    if (start && start > todayStr) return false;
+    if (end && end < todayStr) return false;
+    return true;
+}
+
 async function handleApiRequest(req, res) {
     const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
     const pathname = parsedUrl.pathname.replace(/\/+$/, '') || '/';
@@ -491,7 +531,13 @@ async function handleApiRequest(req, res) {
 
     if (pathname === '/api/health' && method === 'GET') {
         const db = await checkDbHealth();
-        return sendJson(res, 200, { ok: true, db });
+        return sendJson(res, 200, {
+            ok: true,
+            api: 'up',
+            environment: process.env.NODE_ENV === 'production' ? 'production' : 'development',
+            mode: db.connected ? 'postgresql' : 'database_error',
+            db
+        });
     }
 
     const dbCheck = await checkDbHealth();
@@ -873,7 +919,7 @@ async function handleApiRequest(req, res) {
                         JSON.stringify(Array.isArray(body.waypoints) ? body.waypoints : []),
                         JSON.stringify(Array.isArray(body.pitstops) ? body.pitstops : []),
                         JSON.stringify(Array.isArray(body.elevationProfile) ? body.elevationProfile : []),
-                        String(body.roadSource || 'custom'),
+                        ['osrm', 'direct', 'gpx', 'curated'].includes(body.roadSource) ? body.roadSource : 'direct',
                         initialStatus
                     ]
                 );
@@ -883,6 +929,9 @@ async function handleApiRequest(req, res) {
                     id: routeRow.id,
                     title: routeRow.title,
                     tagline: routeRow.tagline,
+                    startPoint: routeRow.start_point,
+                    endPoint: routeRow.end_point,
+                    pitstops: Array.isArray(body.pitstops) ? body.pitstops : [],
                     coordinates: coords
                 });
                 const safeFilename = `${title.toLowerCase().replace(/[^a-z0-9\-_]+/gi, '-').replace(/^-|-$/g, '') || routeRow.id}.gpx`;
@@ -1300,6 +1349,16 @@ async function handleApiRequest(req, res) {
             return sendJson(res, 201, { ok: true, ticket: mapTicketRow(ins.rows[0]) });
         }
 
+        // ─── PUBLIC SPONSORS (ACTIVE & DATE-VALID ONLY) ────────────────
+        if (pathname === '/api/sponsors' && method === 'GET') {
+            const todayStr = new Date().toISOString().slice(0, 10);
+            const sRes = await query(`SELECT * FROM sponsors WHERE status = 'active' ORDER BY created_at DESC`);
+            const active = sRes.rows
+                .filter((s) => isSponsorDateActive(s, todayStr))
+                .map((s) => mapSponsorRow(s, false));
+            return sendJson(res, 200, { ok: true, sponsors: active });
+        }
+
         // ─── ADMIN ENDPOINTS (SERVER-SIDE RBAC) ───────────────────────
         if (pathname === '/api/admin/overview' && method === 'GET') {
             if (!requireAdmin()) return;
@@ -1330,7 +1389,7 @@ async function handleApiRequest(req, res) {
                 })),
                 crews,
                 tickets: tRes.rows.map(mapTicketRow),
-                sponsors: sRes.rows
+                sponsors: sRes.rows.map((s) => mapSponsorRow(s, true))
             });
         }
 
@@ -1432,13 +1491,31 @@ async function handleApiRequest(req, res) {
             if (!requireAdmin()) return;
             const body = await readJsonBody(req);
             const id = String(body.id || '').trim() || generateId('sp');
+            const logoUrl = validateImageOrThrow(body.logoUrl || '', 'Sponsor logosu');
+            const bannerUrl = validateImageOrThrow(body.bannerUrl || '', 'Sponsor banner görseli');
+            const rawUrl = String(body.url || '').trim();
+            if (rawUrl && !/^https?:\/\/[^\s"'<>]+$/i.test(rawUrl)) {
+                return sendError(res, 400, 'INVALID_URL', 'Web sitesi bağlantısı http:// veya https:// ile başlamalıdır.');
+            }
+            const lat = body.lat !== undefined && body.lat !== null && body.lat !== '' && Number.isFinite(Number(body.lat)) ? Number(body.lat) : null;
+            const lng = body.lng !== undefined && body.lng !== null && body.lng !== '' && Number.isFinite(Number(body.lng)) ? Number(body.lng) : null;
+            if ((lat !== null && (lat < -90 || lat > 90)) || (lng !== null && (lng < -180 || lng > 180))) {
+                return sendError(res, 400, 'INVALID_COORDS', 'Enlem (-90..90) veya boylam (-180..180) geçersiz.');
+            }
+            const status = body.status === 'inactive' ? 'inactive' : 'active';
             const ins = await query(
-                `INSERT INTO sponsors (id, name, category, contact, email, slot, budget, start_date, end_date, url, notes, status, is_seed)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, FALSE)
+                `INSERT INTO sponsors (
+                    id, name, category, contact, email, slot, budget, start_date, end_date, url, notes, status,
+                    logo_url, banner_url, target_route_id, target_pitstop_name, target_category, lat, lng, public_description, is_seed, updated_at
+                 ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, FALSE, NOW())
                  ON CONFLICT (id) DO UPDATE
                  SET name = EXCLUDED.name, category = EXCLUDED.category, contact = EXCLUDED.contact, email = EXCLUDED.email,
                      slot = EXCLUDED.slot, budget = EXCLUDED.budget, start_date = EXCLUDED.start_date, end_date = EXCLUDED.end_date,
-                     url = EXCLUDED.url, notes = EXCLUDED.notes, status = EXCLUDED.status
+                     url = EXCLUDED.url, notes = EXCLUDED.notes, status = EXCLUDED.status,
+                     logo_url = EXCLUDED.logo_url, banner_url = EXCLUDED.banner_url,
+                     target_route_id = EXCLUDED.target_route_id, target_pitstop_name = EXCLUDED.target_pitstop_name,
+                     target_category = EXCLUDED.target_category, lat = EXCLUDED.lat, lng = EXCLUDED.lng,
+                     public_description = EXCLUDED.public_description, updated_at = NOW()
                  RETURNING *`,
                 [
                     id,
@@ -1447,15 +1524,37 @@ async function handleApiRequest(req, res) {
                     String(body.contact || ''),
                     String(body.email || ''),
                     String(body.slot || ''),
-                    Number(body.budget) || 0,
+                    Math.max(0, Number(body.budget) || 0),
                     String(body.startDate || ''),
                     String(body.endDate || ''),
-                    String(body.url || ''),
+                    rawUrl,
                     String(body.notes || ''),
-                    String(body.status || 'active')
+                    status,
+                    logoUrl,
+                    bannerUrl,
+                    String(body.targetRouteId || '').trim(),
+                    String(body.targetPitstopName || '').trim(),
+                    String(body.targetCategory || '').trim(),
+                    lat,
+                    lng,
+                    String(body.description || '').trim()
                 ]
             );
-            return sendJson(res, 201, { ok: true, sponsor: ins.rows[0] });
+            return sendJson(res, 201, { ok: true, sponsor: mapSponsorRow(ins.rows[0], true) });
+        }
+
+        const adminSponsorStatusMatch = /^\/api\/admin\/sponsors\/([^/]+)\/status$/.exec(pathname);
+        if (adminSponsorStatusMatch && method === 'PUT') {
+            if (!requireAdmin()) return;
+            const id = decodeURIComponent(adminSponsorStatusMatch[1]);
+            const body = await readJsonBody(req);
+            const nextStatus = body.status === 'inactive' ? 'inactive' : 'active';
+            const upd = await query(
+                `UPDATE sponsors SET status = $1, updated_at = NOW() WHERE id = $2 RETURNING *`,
+                [nextStatus, id]
+            );
+            if (upd.rows.length === 0) return sendError(res, 404, 'SPONSOR_NOT_FOUND', 'Sponsor bulunamadı.');
+            return sendJson(res, 200, { ok: true, sponsor: mapSponsorRow(upd.rows[0], true) });
         }
 
         const adminSponsorDelMatch = /^\/api\/admin\/sponsors\/([^/]+)$/.exec(pathname);
@@ -1505,7 +1604,7 @@ async function handleApiRequest(req, res) {
                         `INSERT INTO routes (
                             id, author_id, author_name, title, tagline, region, country, bike_category, category, difficulty,
                             distance_km, estimated_duration, coordinates, waypoints, pitstops, road_source, status, is_seed
-                        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::jsonb, $14::jsonb, $15::jsonb, 'custom', 'pending', FALSE)`,
+                        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::jsonb, $14::jsonb, $15::jsonb, $16, 'pending', FALSE)`,
                         [
                             String(r.id),
                             currentUser.id,
@@ -1521,7 +1620,8 @@ async function handleApiRequest(req, res) {
                             String(r.estimatedDuration || '1 saat'),
                             JSON.stringify(coords),
                             JSON.stringify(Array.isArray(r.waypoints) ? r.waypoints : []),
-                            JSON.stringify(Array.isArray(r.pitstops) ? r.pitstops : [])
+                            JSON.stringify(Array.isArray(r.pitstops) ? r.pitstops : []),
+                            ['osrm', 'direct', 'gpx', 'curated'].includes(r.roadSource) ? r.roadSource : 'direct'
                         ]
                     );
                     summary.migratedRoutes++;

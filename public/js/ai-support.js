@@ -1,3 +1,4 @@
+// Developed by 0zguray
 /**
  * RotaMoto AI Destek Merkezi & Akıllı Bot Asistanı
  * - Akıllı Soru & Cevap Motoru (Motosiklet bakımı, rotalar, ekipler, sürüş puanı, güvenlik)
@@ -418,24 +419,61 @@ function sendUserChatMessage() {
 }
 
 function openTicketEscalationForm() {
+  if (!document.getElementById('rotamoto-ai-widget')) {
+    initAIAssistant();
+  }
+  const win = document.getElementById('ai-chat-window');
+  const bubble = document.getElementById('ai-greeting-bubble');
+  if (win) {
+    win.style.display = 'flex';
+    isBotOpen = true;
+  }
+  if (bubble) bubble.style.display = 'none';
+
   const panel = document.getElementById('ai-escalation-panel');
   if (panel) {
     panel.style.display = 'block';
-    panel.scrollIntoView({ behavior: 'smooth' });
+    isTicketFormOpen = true;
+    setTimeout(() => {
+      const subj = document.getElementById('ticketSubject');
+      if (subj) subj.focus();
+    }, 80);
   }
 }
 
 function closeTicketEscalationForm() {
   const panel = document.getElementById('ai-escalation-panel');
   if (panel) panel.style.display = 'none';
+  isTicketFormOpen = false;
 }
 
-function handleCreateTicketSubmit(e) {
+async function handleCreateTicketSubmit(e) {
   e.preventDefault();
-  const subject = document.getElementById('ticketSubject').value.trim();
-  const category = document.getElementById('ticketCategory').value;
-  const priority = document.getElementById('ticketPriority').value;
-  const message = document.getElementById('ticketMessage').value.trim();
+  const isEn = (typeof currentLang !== 'undefined' && currentLang !== 'tr');
+  const subjectEl = document.getElementById('ticketSubject');
+  const categoryEl = document.getElementById('ticketCategory');
+  const priorityEl = document.getElementById('ticketPriority');
+  const messageEl = document.getElementById('ticketMessage');
+
+  const subject = (subjectEl?.value || '').trim();
+  const category = categoryEl?.value || 'Teknik Sorun';
+  const rawPriority = priorityEl?.value || 'Normal';
+  const message = (messageEl?.value || '').trim();
+
+  if (!subject || !message) {
+    if (typeof showToast === 'function') {
+      showToast(isEn ? 'Please enter a subject and message.' : 'Lütfen konu başlığı ve mesaj girin.', 'error');
+    }
+    return;
+  }
+
+  const priorityMap = {
+    'Düşük': 'low', 'Low': 'low', 'low': 'low',
+    'Normal': 'normal', 'normal': 'normal',
+    'Yüksek': 'high', 'High': 'high', 'high': 'high',
+    'Acil': 'urgent', 'Urgent': 'urgent', 'urgent': 'urgent'
+  };
+  const apiPriority = priorityMap[rawPriority] || 'normal';
 
   let user = null;
   try {
@@ -443,74 +481,97 @@ function handleCreateTicketSubmit(e) {
     if (raw) user = JSON.parse(raw);
   } catch (err) {}
 
-  const userName = user ? (user.name || (user.firstName + ' ' + user.lastName) || user.username) : 'Anonim Sürücü';
-  const userEmail = user ? user.email : 'misafir@rotamoto.com';
-
-  const ticketId = 'RM-' + Math.floor(10000 + Math.random() * 90000);
+  let ticketId = 'RM-' + Math.floor(10000 + Math.random() * 90000);
   const nowStr = new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) + ', ' +
                  new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
 
-  const newTicket = {
-    id: ticketId,
-    userName,
-    userEmail,
-    category,
-    subject,
-    message,
-    priority,
-    status: 'Açık',
-    createdAt: nowStr,
-    adminReply: null,
-    repliedAt: null
-  };
-
-  const tickets = getStoredTickets();
-  tickets.unshift(newTicket);
-  saveStoredTickets(tickets);
+  let savedTicket = null;
   if (window.RotaMotoApi && window.RotaMotoApi.isDbActive()) {
-    window.RotaMotoApi.createTicket(newTicket).catch(() => {});
+    if (!user) {
+      if (typeof showToast === 'function') {
+        showToast(isEn ? 'Please sign in first to submit a support ticket.' : 'Destek talebi göndermek için lütfen önce giriş yapın.', 'error');
+      }
+      return;
+    }
+    const apiRes = await window.RotaMotoApi.createTicket({
+      id: ticketId,
+      subject,
+      category,
+      priority: apiPriority,
+      message
+    });
+    if (!apiRes || !apiRes.ok) {
+      if (typeof showToast === 'function') {
+        showToast((apiRes && apiRes.message) || (isEn ? 'Could not submit ticket.' : 'Destek talebi kaydedilemedi.'), 'error');
+      }
+      return;
+    }
+    savedTicket = (apiRes.data && apiRes.data.ticket) ? apiRes.data.ticket : null;
+    if (savedTicket) {
+      ticketId = String(savedTicket.id || ticketId).replace(/^#/, '');
+      if (!Array.isArray(window.__rotamotoDbTickets)) window.__rotamotoDbTickets = [];
+      window.__rotamotoDbTickets = [savedTicket, ...window.__rotamotoDbTickets.filter(t => t.id !== savedTicket.id)];
+    }
+  } else {
+    const userName = user ? (user.name || ((user.firstName || '') + ' ' + (user.lastName || '')).trim() || user.username) : 'Anonim Sürücü';
+    const userEmail = user ? (user.email || '') : 'misafir@rotamoto.com';
+    savedTicket = {
+      id: ticketId,
+      userName,
+      userEmail,
+      category,
+      subject,
+      message,
+      priority: apiPriority,
+      status: 'Açık',
+      createdAt: nowStr,
+      adminReply: null,
+      repliedAt: null
+    };
+    const tickets = getStoredTickets();
+    tickets.unshift(savedTicket);
+    saveStoredTickets(tickets);
+  }
+
+  if (e.target && typeof e.target.reset === 'function') {
+    e.target.reset();
   }
 
   if (typeof renderProfileSupportTickets === 'function') {
-    let u = null;
-    try {
-      const raw = localStorage.getItem('rotamoto_current_user');
-      if (raw) u = JSON.parse(raw);
-    } catch (e) {}
-    renderProfileSupportTickets(u);
+    renderProfileSupportTickets(user);
   }
 
   closeTicketEscalationForm();
 
   // Inform in chat
   const msgContainer = document.getElementById('ai-chat-messages');
-  const confirmHtml = `
-    <div style="display:flex; gap:0.6rem; align-items:flex-start;">
-      <div style="width:28px; height:28px; border-radius:50%; border:1px solid #10b981; overflow:hidden; flex-shrink:0;">
-        <img src="assets/ai-bot-avatar.png" alt="Bot" style="width:100%; height:100%; object-fit:cover;">
+  if (msgContainer) {
+    const confirmHtml = `
+      <div style="display:flex; gap:0.6rem; align-items:flex-start;">
+        <div style="width:28px; height:28px; border-radius:50%; border:1px solid #10b981; overflow:hidden; flex-shrink:0; background:var(--bg-card, #171C20);">
+          <img src="assets/ai-bot-avatar.png" alt="Bot" style="width:100%; height:100%; object-fit:cover;">
+        </div>
+        <div style="background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.35); border-radius:14px; border-top-left-radius:3px; padding:0.75rem 0.9rem; font-size:0.82rem; color:var(--text-main, #F4F4F5); line-height:1.45; max-width:85%;">
+          ✅ <strong>${isEn ? 'Support Ticket Received!' : 'Destek Talebiniz Alındı!'}</strong><br><br>
+          ${isEn ? 'Ticket ID:' : 'Talep Numaranız:'} <code style="background:rgba(0,0,0,0.28); padding:0.15rem 0.4rem; border-radius:4px; color:#FF8A00; font-weight:700;">#${escapeHtml(ticketId)}</code><br>
+          ${isEn ? 'Subject:' : 'Konu:'} <em>${escapeHtml(subject)}</em><br><br>
+          ${isEn ? 'Your ticket has been sent to the Admin Panel. You can track replies from your profile.' : 'Talebiniz RotaMoto Yönetim Paneline iletilmiştir. Yönetici yanıtladığında profilinizden inceleyebilirsiniz.'}
+        </div>
       </div>
-      <div style="background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.3); border-radius:14px; border-top-left-radius:3px; padding:0.75rem 0.9rem; font-size:0.82rem; color:#fff; line-height:1.45; max-width:85%;">
-        ✅ <strong>Destek Talebiniz Alındı!</strong><br><br>
-        Talep Numaranız: <code style="background:rgba(0,0,0,0.3); padding:0.15rem 0.4rem; border-radius:4px; color:#ffd700;">#${ticketId}</code><br>
-        Konu: <em>${escapeHtml(subject)}</em><br><br>
-        Talebiniz RotaMoto Yönetim Paneline iletilmiştir. Yönetici yanıtladığında taleplerim kısmından inceleyebilirsiniz.
-      </div>
-    </div>
-  `;
-  msgContainer.insertAdjacentHTML('beforeend', confirmHtml);
-  msgContainer.scrollTop = msgContainer.scrollHeight;
+    `;
+    msgContainer.insertAdjacentHTML('beforeend', confirmHtml);
+    msgContainer.scrollTop = msgContainer.scrollHeight;
+  }
 
   if (typeof showToast === 'function') {
-    showToast(`Destek talebi oluşturuldu (#${ticketId})`, 'success');
+    showToast(isEn ? `Support ticket created (#${ticketId})` : `Destek talebi oluşturuldu (#${ticketId})`, 'success');
   }
 }
 
-function openMyTicketsModal() {
+async function openMyTicketsModal() {
   const modal = document.getElementById('myTicketsModal');
   const container = document.getElementById('myTicketsListContainer');
   if (!modal || !container) return;
-
-  const tickets = getStoredTickets();
 
   let user = null;
   try {
@@ -518,45 +579,72 @@ function openMyTicketsModal() {
     if (raw) user = JSON.parse(raw);
   } catch (err) {}
 
-  // Filter for user or show demo
-  const userTickets = user ? tickets.filter(t => t.userEmail.toLowerCase() === user.email.toLowerCase() || t.userName === user.name) : tickets;
+  let userTickets = [];
+  if (window.RotaMotoApi && window.RotaMotoApi.isDbActive()) {
+    if (user) {
+      const res = await window.RotaMotoApi.getTickets();
+      if (res && res.ok && res.data && Array.isArray(res.data.tickets)) {
+        window.__rotamotoDbTickets = res.data.tickets;
+      }
+      userTickets = Array.isArray(window.__rotamotoDbTickets) ? window.__rotamotoDbTickets : [];
+    }
+  } else {
+    const tickets = getStoredTickets();
+    const uEmail = (user && user.email) ? user.email.toLowerCase() : '';
+    const uName = (user && (user.name || user.username)) ? String(user.name || user.username).toLowerCase() : '';
+    userTickets = user
+      ? tickets.filter(t => (uEmail && String(t.userEmail || '').toLowerCase() === uEmail) || (uName && String(t.userName || '').toLowerCase() === uName))
+      : [];
+  }
 
   if (userTickets.length === 0) {
     container.innerHTML = `
-      <div style="text-align:center; padding:2rem 0; color:rgba(255,255,255,0.5);">
-        <i class="fa-solid fa-ticket-simple" style="font-size:2.5rem; margin-bottom:0.8rem; color:#ff6b00;"></i>
+      <div style="text-align:center; padding:2rem 0; color:var(--text-muted, #B4BAC0);">
+        <i class="fa-solid fa-ticket-simple" style="font-size:2.5rem; margin-bottom:0.8rem; color:#FF8A00;"></i>
         <p>Henüz açılmış bir destek talebiniz bulunmuyor.</p>
       </div>
     `;
   } else {
+    const fmtAiTicketDate = (val) => {
+      if (!val) return '';
+      const s = String(val);
+      if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
+        const d = new Date(s);
+        if (!Number.isNaN(d.getTime())) {
+          return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        }
+      }
+      return s;
+    };
+
     container.innerHTML = userTickets.map(t => `
-      <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:1rem;">
+      <div style="background:var(--bg-elevated, #20262B); border:1px solid var(--border-glass, #30363B); border-radius:10px; padding:1rem;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.4rem;">
           <div style="display:flex; align-items:center; gap:0.5rem;">
-            <span style="font-weight:700; color:#ffd700; font-size:0.82rem;">#${t.id}</span>
-            <span style="font-size:0.75rem; background:rgba(255,255,255,0.08); padding:0.15rem 0.4rem; border-radius:4px; color:#fff;">${t.category}</span>
+            <span style="font-weight:700; color:#FF8A00; font-size:0.82rem;">#${escapeHtml(String(t.id || '').replace(/^#/, ''))}</span>
+            <span style="font-size:0.75rem; background:var(--bg-card, #171C20); border:1px solid var(--border-glass, #30363B); padding:0.15rem 0.45rem; border-radius:4px; color:var(--text-main, #F4F4F5);">${escapeHtml(t.category || 'Genel')}</span>
           </div>
           <span style="font-size:0.72rem; padding:0.2rem 0.5rem; border-radius:5px; font-weight:700; ${
             t.status === 'Çözüldü' ? 'background:rgba(16,185,129,0.15); color:#10b981; border:1px solid #10b981;' :
             t.status === 'Yanıtlandı' ? 'background:rgba(0,210,255,0.15); color:#00d2ff; border:1px solid #00d2ff;' :
-            'background:rgba(255,107,0,0.15); color:#ff6b00; border:1px solid #ff6b00;'
+            'background:rgba(255,138,0,0.15); color:#FF8A00; border:1px solid #FF8A00;'
           }">
-            ${t.status}
+            ${escapeHtml(t.status || 'Açık')}
           </span>
         </div>
-        <h5 style="margin:0 0 0.35rem; color:#fff; font-size:0.9rem;">${escapeHtml(t.subject)}</h5>
-        <p style="margin:0 0 0.6rem; font-size:0.8rem; color:rgba(255,255,255,0.7); line-height:1.4;">${escapeHtml(t.message)}</p>
-        <div style="font-size:0.72rem; color:rgba(255,255,255,0.4); margin-bottom:0.6rem;">Oluşturulma: ${t.createdAt}</div>
+        <h5 style="margin:0 0 0.35rem; color:var(--text-main, #F4F4F5); font-size:0.9rem;">${escapeHtml(t.subject)}</h5>
+        <p style="margin:0 0 0.6rem; font-size:0.8rem; color:var(--text-muted, #B4BAC0); line-height:1.4;">${escapeHtml(t.message)}</p>
+        <div style="font-size:0.72rem; color:var(--text-dim, #7C848D); margin-bottom:0.6rem;">Oluşturulma: ${escapeHtml(fmtAiTicketDate(t.createdAt))}</div>
         
         ${t.adminReply ? `
           <div style="background:rgba(0,210,255,0.08); border-left:3px solid #00d2ff; padding:0.65rem 0.8rem; border-radius:6px; margin-top:0.5rem;">
             <div style="font-size:0.75rem; font-weight:700; color:#00d2ff; margin-bottom:0.2rem;">
-              <i class="fa-solid fa-user-shield"></i> Yönetici Yanıtı (${t.repliedAt || 'Az önce'})
+              <i class="fa-solid fa-user-shield"></i> Yönetici Yanıtı (${escapeHtml(fmtAiTicketDate(t.repliedAt) || 'Az önce')})
             </div>
-            <div style="font-size:0.8rem; color:#fff; line-height:1.4;">${escapeHtml(t.adminReply)}</div>
+            <div style="font-size:0.8rem; color:var(--text-main, #F4F4F5); line-height:1.4;">${escapeHtml(t.adminReply)}</div>
           </div>
         ` : `
-          <div style="font-size:0.75rem; color:#ffd700; font-style:italic;">
+          <div style="font-size:0.75rem; color:#FF8A00; font-style:italic;">
             <i class="fa-solid fa-hourglass-half"></i> Yönetici incelemesi bekleniyor...
           </div>
         `}

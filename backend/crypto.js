@@ -1,3 +1,4 @@
+// Developed by 0zguray
 const crypto = require('crypto');
 
 const SCRYPT_PREFIX = 'scrypt';

@@ -1,3 +1,4 @@
+// Developed by 0zguray
 /**
  * RotaMoto - Küresel & Yerel Motosiklet Rotaları Veri Deposu (TR/EN Uyumlu)
  */
