@@ -3745,14 +3745,20 @@ function getSponsors() {
   }
   try {
     const raw = localStorage.getItem('rotamoto_sponsors');
-    if (!raw) {
-      return [];
+    if (raw !== null) {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
     }
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
   } catch(e) {
     return [];
   }
+  const host = (window.location && window.location.hostname) || '';
+  const proto = (window.location && window.location.protocol) || '';
+  const isStaticPreview = (proto === 'file:' || /\.github\.io$/i.test(host)) && !(window.RotaMotoApi && window.RotaMotoApi.isDbActive());
+  if (isStaticPreview && Array.isArray(DEMO_SPONSORS)) {
+    return DEMO_SPONSORS.map((s) => ({ ...s, isSeed: true }));
+  }
+  return [];
 }
 
 function saveSponsorsToStorage(list) {
