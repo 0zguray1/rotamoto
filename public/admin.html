@@ -3670,7 +3670,7 @@ const DEMO_SPONSORS = [
     category: 'Motosiklet Ekipman & Kask',
     slot: 'Ana Sayfa Hero Banner',
     logoUrl: 'assets/sponsors/dainese-logo.svg',
-    bannerUrl: 'assets/img_racing_mountain.jpg',
+    bannerUrl: 'assets/racing_bike.jpg',
     contact: 'Murat Can (0532 111 22 33)',
     email: 'sponsor@dainese.tr',
     startDate: '2026-11-01',
@@ -3688,7 +3688,8 @@ const DEMO_SPONSORS = [
     slot: 'Rota İçi Pitstop Sponsoru',
     logoUrl: 'assets/sponsors/motul-logo.svg',
     bannerUrl: 'assets/biker_pitstop.jpg',
-    targetRouteId: 'bursa_mudanya_tirilye',
+    targetRouteId: 'mudanya-tirilye-naked',
+    targetPitstopName: 'Tirilye Sahil Çay Bahçesi',
     contact: 'Selim Er (0542 333 44 55)',
     email: 'partner@motul.com.tr',
     startDate: '2026-10-15',
@@ -3705,9 +3706,9 @@ const DEMO_SPONSORS = [
     category: 'İnterkom & Teknoloji',
     slot: 'Harita Sponsor İğnesi',
     logoUrl: 'assets/sponsors/sena-logo.svg',
-    bannerUrl: 'assets/img_adventure_pitstop.jpg',
-    lat: 40.375,
-    lng: 28.882,
+    bannerUrl: '',
+    lat: 40.3754,
+    lng: 28.8823,
     contact: 'Zeynep Aydın (0505 555 66 77)',
     email: 'info@sena-turkiye.com',
     startDate: '2026-10-01',
@@ -3752,7 +3753,7 @@ function getSponsors() {
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed)) return [];
       const seedVer = localStorage.getItem('rotamoto_sponsors_seed_v') || '';
-      if (isStaticPreview && seedVer !== '20261222b' && Array.isArray(DEMO_SPONSORS)) {
+      if (isStaticPreview && seedVer !== '20261222c' && Array.isArray(DEMO_SPONSORS)) {
         const byId = new Map(DEMO_SPONSORS.map((s) => [s.id, s]));
         const merged = parsed.map((sp) => {
           if (!sp || typeof sp !== 'object') return sp;
@@ -3760,10 +3761,15 @@ function getSponsors() {
           if (!def) return sp;
           return {
             ...sp,
-            slot: sp.id === 'sp_4' ? def.slot : (sp.slot || def.slot),
-            logoUrl: sp.logoUrl || def.logoUrl,
-            bannerUrl: sp.bannerUrl || def.bannerUrl,
-            description: sp.description || def.description,
+            slot: def.slot,
+            status: def.status,
+            logoUrl: def.logoUrl,
+            bannerUrl: def.bannerUrl,
+            description: def.description,
+            targetRouteId: def.targetRouteId || '',
+            targetPitstopName: def.targetPitstopName || '',
+            lat: def.lat != null ? def.lat : undefined,
+            lng: def.lng != null ? def.lng : undefined,
             isSeed: true
           };
         });
@@ -3771,7 +3777,7 @@ function getSponsors() {
           if (!merged.some((sp) => sp && sp.id === def.id)) merged.push({ ...def, isSeed: true });
         }
         localStorage.setItem('rotamoto_sponsors', JSON.stringify(merged));
-        localStorage.setItem('rotamoto_sponsors_seed_v', '20261222b');
+        localStorage.setItem('rotamoto_sponsors_seed_v', '20261222c');
         return merged;
       }
       return parsed;
@@ -3783,7 +3789,7 @@ function getSponsors() {
     const seeded = DEMO_SPONSORS.map((s) => ({ ...s, isSeed: true }));
     try {
       localStorage.setItem('rotamoto_sponsors', JSON.stringify(seeded));
-      localStorage.setItem('rotamoto_sponsors_seed_v', '20261222b');
+      localStorage.setItem('rotamoto_sponsors_seed_v', '20261222c');
     } catch (e) {}
     return seeded;
   }

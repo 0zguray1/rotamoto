@@ -94,7 +94,7 @@
             category: 'Motosiklet Ekipman & Kask',
             slot: 'Ana Sayfa Hero Banner',
             logoUrl: 'assets/sponsors/dainese-logo.svg',
-            bannerUrl: 'assets/img_racing_mountain.jpg',
+            bannerUrl: 'assets/racing_bike.jpg',
             url: 'https://www.dainese.com',
             startDate: '2026-11-01',
             endDate: '2027-05-01',
@@ -109,7 +109,8 @@
             logoUrl: 'assets/sponsors/motul-logo.svg',
             bannerUrl: 'assets/biker_pitstop.jpg',
             url: 'https://www.motul.com',
-            targetRouteId: 'bursa_mudanya_tirilye',
+            targetRouteId: 'mudanya-tirilye-naked',
+            targetPitstopName: 'Tirilye Sahil Çay Bahçesi',
             startDate: '2026-10-15',
             endDate: '2027-04-15',
             status: 'active',
@@ -121,10 +122,10 @@
             category: 'İnterkom & Teknoloji',
             slot: 'Harita Sponsor İğnesi',
             logoUrl: 'assets/sponsors/sena-logo.svg',
-            bannerUrl: 'assets/img_adventure_pitstop.jpg',
+            bannerUrl: '',
             url: 'https://www.sena.com',
-            lat: 40.375,
-            lng: 28.882,
+            lat: 40.3754,
+            lng: 28.8823,
             startDate: '2026-10-01',
             endDate: '2027-12-31',
             status: 'active',
@@ -152,7 +153,7 @@
         return proto === 'file:' || /\.github\.io$/i.test(host);
     }
 
-    const STATIC_SEED_VERSION = '20261222b';
+    const STATIC_SEED_VERSION = '20261222c';
 
     function migrateLegacyStaticSponsors(list) {
         const showcaseById = new Map(STATIC_SHOWCASE_SPONSORS.map((s) => [s.id, s]));
@@ -163,18 +164,17 @@
             if (!sp || typeof sp !== 'object') return sp;
             const def = showcaseById.get(sp.id);
             if (!def) return sp;
-            const syncPirelli = needsSeedSync && sp.id === 'sp_4';
             return {
                 ...sp,
-                slot: syncPirelli ? def.slot : (sp.slot || def.slot),
-                logoUrl: sp.logoUrl || sp.logo_url || def.logoUrl,
-                bannerUrl: sp.bannerUrl || sp.banner_url || def.bannerUrl,
-                description: (needsSeedSync && sp.id === 'sp_1' && !sp.description)
-                    ? def.description
-                    : (sp.description || sp.publicDescription || sp.public_description || def.description),
-                targetRouteId: sp.targetRouteId || sp.target_route_id || def.targetRouteId || '',
-                lat: sp.lat != null ? sp.lat : def.lat,
-                lng: sp.lng != null ? sp.lng : def.lng
+                slot: needsSeedSync ? def.slot : (sp.slot || def.slot),
+                status: needsSeedSync ? def.status : (sp.status || def.status),
+                logoUrl: needsSeedSync ? def.logoUrl : (sp.logoUrl || sp.logo_url || def.logoUrl),
+                bannerUrl: needsSeedSync ? def.bannerUrl : (sp.bannerUrl || sp.banner_url || def.bannerUrl),
+                description: needsSeedSync ? def.description : (sp.description || sp.publicDescription || sp.public_description || def.description),
+                targetRouteId: needsSeedSync ? (def.targetRouteId || '') : (sp.targetRouteId || sp.target_route_id || def.targetRouteId || ''),
+                targetPitstopName: needsSeedSync ? (def.targetPitstopName || '') : (sp.targetPitstopName || sp.target_pitstop_name || def.targetPitstopName || ''),
+                lat: needsSeedSync ? def.lat : (sp.lat != null ? sp.lat : def.lat),
+                lng: needsSeedSync ? def.lng : (sp.lng != null ? sp.lng : def.lng)
             };
         });
         if (needsSeedSync) {
