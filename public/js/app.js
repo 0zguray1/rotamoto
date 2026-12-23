@@ -832,8 +832,11 @@ function openRouteModal(routeId, skipTrack = false) {
                     <button class="btn btn-secondary" onclick="downloadKML('${route.id}')" title="${isEn ? 'Best format for Google My Maps & Google Earth' : 'Google My Maps ve Google Earth için en uyumlu dosya'}">
                         <i class="fa-solid fa-earth-europe"></i> ${isEn ? 'KML (Google Maps)' : 'KML (My Maps)'}
                     </button>
-                    <button class="btn btn-secondary" onclick="openInGoogleMaps('${route.id}')" title="${isEn ? 'Start route navigation from your live location in Google Maps' : 'Canlı konumunuzdan Google Maps navigasyonunu başlat'}">
-                        <i class="fa-solid fa-location-arrow"></i> ${isEn ? 'Start from Live Location' : "Canlı Konumdan Başlat"}
+                    <button class="btn btn-secondary" onclick="openInGoogleMaps('${route.id}', 'alternatives_start')" title="${isEn ? 'See alternative approach roads (bridges/highways) up to the route start in Google Maps' : 'Rota başlangıcına kadar alternatif yol/köprü seçeneklerini Google Maps’te gör'}">
+                        <i class="fa-solid fa-code-branch"></i> ${isEn ? 'Alternatives to Start' : 'Başlangıca Alternatifler'}
+                    </button>
+                    <button class="btn btn-secondary" onclick="openInGoogleMaps('${route.id}', 'full_waypoints')" title="${isEn ? 'Start full scenic route navigation from your live location in Google Maps' : 'Canlı konumunuzdan tam rota güzergâhını Google Maps’te başlat'}">
+                        <i class="fa-solid fa-location-arrow"></i> ${isEn ? 'Start Full Route' : "Rotayı Başlat (Google Maps)"}
                     </button>
                     <button class="btn btn-danger-action" onclick="deleteRoute('${route.id}', event)">
                         <i class="fa-solid fa-trash-can"></i> ${isEn ? 'Delete Route' : 'Rotayı Sil'}
