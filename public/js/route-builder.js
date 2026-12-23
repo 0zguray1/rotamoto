@@ -1056,17 +1056,8 @@ function getLiveUserCoordinatesFast(timeoutMs = 1800) {
     });
 }
 
-const BOSPHORUS_BRIDGES = {
-    auto: null,
-    k1: { eu: [41.06685, 29.007008], asia: [41.027975, 29.045702], labelTr: '1. Köprü (15 Temmuz)', labelEn: '1st Bridge (15 July)' },
-    k2: { eu: [41.0897, 29.0058], asia: [41.0911, 29.0745], labelTr: '2. Köprü (FSM)', labelEn: '2nd Bridge (FSM)' },
-    k3: { eu: [41.222814, 29.01275], asia: [41.2028, 29.1116], labelTr: '3. Köprü (YSS)', labelEn: '3rd Bridge (YSS)' }
-};
-
-function buildGoogleMapsLiveNavUrl(rawCoords, liveOrigin = null, bridgeKey = 'auto') {
-    const bridge = BOSPHORUS_BRIDGES[bridgeKey] || null;
-    const maxRouteSamples = bridge ? 6 : 7;
-    const sampled = normalizeExportCoordinates(rawCoords, maxRouteSamples);
+function buildGoogleMapsLiveNavUrl(rawCoords, liveOrigin = null) {
+    const sampled = normalizeExportCoordinates(rawCoords, 7);
     if (sampled.length < 2) return '';
 
     const hasLiveOrigin = liveOrigin && Number.isFinite(Number(liveOrigin.lat)) && Number.isFinite(Number(liveOrigin.lng));
@@ -1079,19 +1070,11 @@ function buildGoogleMapsLiveNavUrl(rawCoords, liveOrigin = null, bridgeKey = 'au
     const dest = sampled[sampled.length - 1];
     let stopsBeforeDest = sampled.slice(0, -1);
 
-    if (!bridge && hasLiveOrigin && stopsBeforeDest.length > 1) {
+    if (hasLiveOrigin && stopsBeforeDest.length > 1) {
         const distFromStartKm = calcCoordsDistanceKm(Number(liveOrigin.lat), Number(liveOrigin.lng), stopsBeforeDest[0][0], stopsBeforeDest[0][1]);
         if (distFromStartKm < 0.15) {
             stopsBeforeDest = stopsBeforeDest.slice(1);
         }
-    }
-
-    if (bridge) {
-        const routeStartLng = sampled[0][1];
-        const originLng = hasLiveOrigin ? Number(liveOrigin.lng) : (routeStartLng >= 29.05 ? 28.98 : 29.15);
-        const goingWest = (originLng > 29.05 && routeStartLng < 29.05);
-        const bridgeStops = goingWest ? [bridge.asia, bridge.eu] : [bridge.eu, bridge.asia];
-        stopsBeforeDest = [...bridgeStops, ...stopsBeforeDest];
     }
 
     params.set('destination', `${dest[0].toFixed(6)},${dest[1].toFixed(6)}`);
@@ -1103,7 +1086,7 @@ function buildGoogleMapsLiveNavUrl(rawCoords, liveOrigin = null, bridgeKey = 'au
     return `https://www.google.com/maps/dir/?${params.toString()}`;
 }
 
-async function launchLiveGoogleMapsWithCoords(coordsLoader, isEn, bridgeKey = 'auto') {
+async function launchLiveGoogleMapsWithCoords(coordsLoader, isEn) {
     let navWindow = null;
     try {
         navWindow = window.open('about:blank', '_blank');
@@ -1121,7 +1104,7 @@ async function launchLiveGoogleMapsWithCoords(coordsLoader, isEn, bridgeKey = 'a
         getLiveUserCoordinatesFast(1800)
     ]);
 
-    const gmapsUrl = buildGoogleMapsLiveNavUrl(fullCoords, liveOrigin, bridgeKey);
+    const gmapsUrl = buildGoogleMapsLiveNavUrl(fullCoords, liveOrigin);
     if (!gmapsUrl) {
         if (navWindow && !navWindow.closed) navWindow.close();
         alert(isEn ? 'No valid coordinates for Google Maps.' : 'Google Maps için geçerli koordinat yok.');
@@ -1135,229 +1118,13 @@ async function launchLiveGoogleMapsWithCoords(coordsLoader, isEn, bridgeKey = 'a
     }
 
     if (typeof showToast === 'function') {
-        const b = BOSPHORUS_BRIDGES[bridgeKey];
-        const msg = b
-            ? (isEn ? `📍 Google Maps started via ${b.labelEn} straight onto the route!` : `📍 Google Maps ${b.labelTr} üzerinden doğrudan rotaya bağlandı!`)
-            : (isEn ? '📍 Google Maps connected your live location straight onto the route!' : '📍 Google Maps canlı konumunuzdan doğrudan güzergâha bağlandı!');
-        showToast(msg, 'success');
+        showToast(
+            isEn
+                ? '📍 Google Maps connected your live location straight onto the route!'
+                : '📍 Google Maps canlı konumunuzdan doğrudan güzergâha bağlandı!',
+            'success'
+        );
     }
-}
-
-let activeGmapsNavContext = null;
-let selectedGmapsBridgeKey = 'auto';
-
-function ensureGmapsNavModalDOM() {
-    let backdrop = document.getElementById('gmapsNavModalBackdrop');
-    if (backdrop) return backdrop;
-
-    const styleEl = document.createElement('style');
-    styleEl.textContent = `
-        #gmapsNavModalBackdrop {
-            position: fixed;
-            inset: 0;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 16px;
-            z-index: 100070;
-            background: rgba(13, 17, 20, 0.72);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
-        }
-        #gmapsNavModalBackdrop.active {
-            display: flex !important;
-        }
-        .rm-gnav-card {
-            width: 100%;
-            max-width: 480px;
-            background: var(--bg-card, #171C20);
-            border: 1px solid var(--border-glass, #30363B);
-            border-radius: 16px;
-            box-shadow: var(--shadow-card, 0 24px 64px rgba(0, 0, 0, 0.65));
-            color: var(--text-main, #F4F4F5);
-            overflow: hidden;
-        }
-        .rm-gnav-head {
-            padding: 1.1rem 1.35rem;
-            background: var(--bg-elevated, #20262B);
-            border-bottom: 1px solid var(--border-glass, #30363B);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-        }
-        .rm-gnav-body {
-            padding: 1.25rem 1.35rem 1.35rem;
-            display: flex;
-            flex-direction: column;
-            gap: 1rem;
-        }
-        .rm-gnav-summary {
-            padding: 0.85rem 1rem;
-            border-radius: 12px;
-            background: var(--bg-elevated, #20262B);
-            border: 1px solid var(--border-glass, #30363B);
-            border-left: 3px solid #FF8A00;
-            font-size: 0.82rem;
-            line-height: 1.45;
-            color: var(--text-muted, #B4BAC0);
-        }
-        .rm-gnav-bridge-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 0.55rem;
-        }
-        .rm-gnav-bridge-btn {
-            background: var(--bg-elevated, #20262B);
-            border: 1px solid var(--border-glass, #30363B);
-            border-radius: 10px;
-            padding: 0.65rem 0.8rem;
-            color: var(--text-main, #F4F4F5);
-            font-size: 0.82rem;
-            font-weight: 600;
-            cursor: pointer;
-            text-align: left;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
-        }
-        .rm-gnav-bridge-btn:hover {
-            border-color: #FF8A00;
-        }
-        .rm-gnav-bridge-btn.active {
-            background: rgba(255, 138, 0, 0.16);
-            border-color: #FF8A00;
-            color: #FF8A00;
-            font-weight: 700;
-        }
-        .rm-gnav-start-btn {
-            width: 100%;
-            background: #FF8A00;
-            border: 1px solid #FF8A00;
-            color: #111315;
-            border-radius: 11px;
-            padding: 0.82rem 1.2rem;
-            font-size: 0.92rem;
-            font-weight: 800;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.55rem;
-            transition: background 0.18s ease;
-        }
-        .rm-gnav-start-btn:hover {
-            background: #FFA033;
-        }
-        @media (max-width: 440px) {
-            .rm-gnav-bridge-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-    `;
-    document.head.appendChild(styleEl);
-
-    const html = `
-    <div id="gmapsNavModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="gmapsNavTitle">
-        <div class="rm-gnav-card">
-            <div class="rm-gnav-head">
-                <div style="display:flex; align-items:center; gap:0.75rem; min-width:0;">
-                    <div style="width:36px; height:36px; border-radius:10px; background:rgba(255,138,0,0.14); border:1px solid rgba(255,138,0,0.35); color:#FF8A00; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-                        <i class="fa-solid fa-location-arrow"></i>
-                    </div>
-                    <div style="min-width:0;">
-                        <div id="gmapsNavRouteName" style="font-size:0.74rem; font-weight:700; color:#FF8A00; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
-                        <h4 id="gmapsNavTitle" style="margin:2px 0 0; font-family:var(--font-heading, inherit); font-size:1rem; font-weight:800; color:var(--text-main, #F4F4F5);"></h4>
-                    </div>
-                </div>
-                <button type="button" id="gmapsNavCloseBtn" aria-label="Kapat" style="width:32px; height:32px; border-radius:8px; background:var(--bg-card, #171C20); border:1px solid var(--border-glass, #30363B); color:var(--text-muted, #B4BAC0); cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-            <div class="rm-gnav-body">
-                <div class="rm-gnav-summary" id="gmapsNavHint"></div>
-                <div>
-                    <div id="gmapsBridgeLabel" style="font-size:0.78rem; font-weight:700; color:var(--text-secondary, #D4D8DD); margin-bottom:0.5rem;"></div>
-                    <div class="rm-gnav-bridge-grid" id="gmapsBridgeGrid">
-                        <button type="button" class="rm-gnav-bridge-btn active" data-bridge="auto" onclick="setGmapsBridgeChoice('auto')"></button>
-                        <button type="button" class="rm-gnav-bridge-btn" data-bridge="k1" onclick="setGmapsBridgeChoice('k1')"></button>
-                        <button type="button" class="rm-gnav-bridge-btn" data-bridge="k2" onclick="setGmapsBridgeChoice('k2')"></button>
-                        <button type="button" class="rm-gnav-bridge-btn" data-bridge="k3" onclick="setGmapsBridgeChoice('k3')"></button>
-                    </div>
-                </div>
-                <button type="button" id="gmapsNavLaunchBtn" class="rm-gnav-start-btn" onclick="selectGoogleMapsNavMode()"></button>
-            </div>
-        </div>
-    </div>`;
-
-    document.body.insertAdjacentHTML('beforeend', html);
-    backdrop = document.getElementById('gmapsNavModalBackdrop');
-    backdrop.addEventListener('click', (e) => {
-        if (e.target === backdrop) closeGmapsNavModal();
-    });
-    document.getElementById('gmapsNavCloseBtn').addEventListener('click', closeGmapsNavModal);
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && backdrop.classList.contains('active')) closeGmapsNavModal();
-    });
-    return backdrop;
-}
-
-function setGmapsBridgeChoice(bridgeKey) {
-    selectedGmapsBridgeKey = BOSPHORUS_BRIDGES.hasOwnProperty(bridgeKey) ? bridgeKey : 'auto';
-    document.querySelectorAll('#gmapsBridgeGrid .rm-gnav-bridge-btn').forEach((btn) => {
-        btn.classList.toggle('active', btn.getAttribute('data-bridge') === selectedGmapsBridgeKey);
-    });
-}
-
-function openGmapsNavChoiceModal(ctx) {
-    const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
-    const backdrop = ensureGmapsNavModalDOM();
-    activeGmapsNavContext = ctx;
-    setGmapsBridgeChoice('auto');
-
-    const startText = ctx.startName || (isEn ? 'Route Start' : 'Rota Başlangıcı');
-    const endText = ctx.endName || (isEn ? 'Route Finish' : 'Rota Bitişi');
-
-    document.getElementById('gmapsNavRouteName').textContent = ctx.title || 'RotaMoto';
-    document.getElementById('gmapsNavTitle').textContent = isEn ? 'Start Route on Google Maps' : "Google Maps'te Rotayı Başlat";
-    document.getElementById('gmapsNavHint').innerHTML = isEn
-        ? `Connects directly from your <strong>live location</strong> through <strong>${escapeXml(startText)}</strong> along every curve of the route to <strong>${escapeXml(endText)}</strong> (always keeps the full route visible).`
-        : `Canlı konumunuzdan doğrudan <strong>${escapeXml(startText)}</strong> üzerinden rotanın tüm viraj hattına bağlanarak <strong>${escapeXml(endText)}</strong> hedefine götürür (rotanın tamamı haritada görünür kalır).`;
-
-    document.getElementById('gmapsBridgeLabel').textContent = isEn
-        ? 'Approach Bridge / Crossing Preference (Optional):'
-        : 'Rotaya Bağlanırken Köprü / Geçiş Tercihi (İsteğe Bağlı):';
-
-    const labels = {
-        auto: isEn ? '<i class="fa-solid fa-wand-magic-sparkles"></i> Automatic (Fastest)' : '<i class="fa-solid fa-wand-magic-sparkles"></i> Otomatik (En Uygun)',
-        k1: isEn ? '<i class="fa-solid fa-road"></i> via 1st Bridge (15 July)' : '<i class="fa-solid fa-road"></i> 1. Köprü (15 Temmuz)',
-        k2: isEn ? '<i class="fa-solid fa-road"></i> via 2nd Bridge (FSM)' : '<i class="fa-solid fa-road"></i> 2. Köprü (FSM)',
-        k3: isEn ? '<i class="fa-solid fa-road"></i> via 3rd Bridge (YSS)' : '<i class="fa-solid fa-road"></i> 3. Köprü (YSS)'
-    };
-    document.querySelectorAll('#gmapsBridgeGrid .rm-gnav-bridge-btn').forEach((btn) => {
-        const key = btn.getAttribute('data-bridge');
-        if (labels[key]) btn.innerHTML = labels[key];
-    });
-
-    document.getElementById('gmapsNavLaunchBtn').innerHTML = `<i class="fa-solid fa-diamond-turn-right"></i> ${isEn ? 'Connect Live Location & Start Route' : 'Canlı Konumu Rotaya Bağla ve Başlat'}`;
-
-    backdrop.classList.add('active');
-}
-
-function closeGmapsNavModal() {
-    const backdrop = document.getElementById('gmapsNavModalBackdrop');
-    if (backdrop) backdrop.classList.remove('active');
-    activeGmapsNavContext = null;
-}
-
-async function selectGoogleMapsNavMode(explicitBridge = null) {
-    const ctx = activeGmapsNavContext;
-    const bridgeKey = explicitBridge || selectedGmapsBridgeKey || 'auto';
-    closeGmapsNavModal();
-    if (!ctx || typeof ctx.coordsLoader !== 'function') return;
-    const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
-    await launchLiveGoogleMapsWithCoords(ctx.coordsLoader, isEn, bridgeKey);
 }
 
 function extractCleanGoogleMapsAnchors(route) {
@@ -1372,7 +1139,7 @@ function extractCleanGoogleMapsAnchors(route) {
     return normalizeExportCoordinates(route && route.coordinates, 6);
 }
 
-async function openInGoogleMaps(routeId, explicitMode = null) {
+async function openInGoogleMaps(routeId) {
     const routes = getStoredRoutes();
     const route = routes.find(r => r.id === routeId);
     const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
@@ -1381,21 +1148,10 @@ async function openInGoogleMaps(routeId, explicitMode = null) {
         alert(isEn ? "No valid coordinates for Google Maps." : "Google Maps için geçerli koordinat yok.");
         return;
     }
-    const loader = async () => anchorCoords;
-    if (explicitMode) {
-        await launchLiveGoogleMapsWithCoords(loader, isEn, explicitMode);
-        return;
-    }
-    const title = isEn ? (route.titleEn || route.title) : route.title;
-    openGmapsNavChoiceModal({
-        title,
-        startName: route.startPoint || '',
-        endName: route.endPoint || '',
-        coordsLoader: loader
-    });
+    await launchLiveGoogleMapsWithCoords(async () => anchorCoords, isEn);
 }
 
-async function openBuilderInGoogleMaps(explicitMode = null) {
+async function openBuilderInGoogleMaps() {
     const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
     const placedStops = Array.isArray(builderWaypoints) && builderWaypoints.length >= 2
         ? builderWaypoints.map(w => [getWaypointLat(w), getWaypointLng(w)])
@@ -1407,19 +1163,7 @@ async function openBuilderInGoogleMaps(explicitMode = null) {
         alert(isEn ? "Please mark at least 2 points on the map before starting navigation." : "Navigasyonu başlatmak için lütfen haritada en az 2 nokta işaretleyin.");
         return;
     }
-    const loader = async () => anchorCoords;
-    if (explicitMode) {
-        await launchLiveGoogleMapsWithCoords(loader, isEn, explicitMode);
-        return;
-    }
-    const titleInput = document.getElementById("newRouteTitle");
-    const title = (titleInput && titleInput.value.trim()) || (isEn ? "Custom Route" : "Özel Çizilen Rota");
-    openGmapsNavChoiceModal({
-        title,
-        startName: '',
-        endName: '',
-        coordsLoader: loader
-    });
+    await launchLiveGoogleMapsWithCoords(async () => anchorCoords, isEn);
 }
 
 function downloadBuilderGPX() {
@@ -1455,9 +1199,6 @@ window.downloadGPX = downloadGPX;
 window.downloadKML = downloadKML;
 window.openInGoogleMaps = openInGoogleMaps;
 window.openBuilderInGoogleMaps = openBuilderInGoogleMaps;
-window.selectGoogleMapsNavMode = selectGoogleMapsNavMode;
-window.setGmapsBridgeChoice = setGmapsBridgeChoice;
-window.closeGmapsNavModal = closeGmapsNavModal;
 window.buildGoogleMapsLiveNavUrl = buildGoogleMapsLiveNavUrl;
 window.downloadBuilderGPX = downloadBuilderGPX;
 
