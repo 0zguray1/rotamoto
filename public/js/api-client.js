@@ -245,7 +245,7 @@
             request('/api/ride-logs'),
             request('/api/sponsors')
         ]);
-        if (crewsRes.ok && crewsRes.data && Array.isArray(crewsRes.data.crews)) {
+        if (crewsRes.ok && crewsRes.data && Array.isArray(crewsRes.data.crews) && crewsRes.data.crews.length > 0) {
             localStorage.setItem('rotamoto_crews', JSON.stringify(crewsRes.data.crews));
         }
         if (logsRes.ok && logsRes.data && Array.isArray(logsRes.data.rideLogs)) {

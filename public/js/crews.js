@@ -259,12 +259,38 @@ function joinCrewAction(crewId) {
 
   // Şifreli özel ekip kontrolü
   if (crew.joinType === 'private' && crew.password) {
-    const enteredPass = prompt(`🔒 "${crew.name}" özel bir ekiptir.\nLütfen katılmak için ekip şifresini girin:`);
-    if (enteredPass === null) return; // İptal edildi
-    if (enteredPass.trim() !== String(crew.password).trim()) {
-      alert('Hatalı ekip şifresi! Ekibe katılım sağlanamadı.');
-      return;
-    }
+    const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
+    openCrewPasswordPrompt({
+      badge: isEn ? 'Private Crew' : 'Şifreli Özel Ekip',
+      title: isEn ? 'Enter Crew Password' : 'Ekip Katılım Şifresi',
+      targetTitle: crew.name,
+      subtitle: isEn
+        ? `"${crew.name}" is a private riding crew. Please enter the crew password provided by the captain.`
+        : `"${crew.name}" özel bir ekiptir. Katılmak için kaptanın verdiği ekip şifresini girin.`,
+      inputLabel: isEn ? 'Crew Password' : 'Ekip Şifresi',
+      placeholder: isEn ? 'Enter crew password...' : 'Ekip şifresini girin...',
+      expectedPassword: String(crew.password),
+      caseInsensitive: false,
+      errorEmptyText: isEn ? 'Please enter the crew password.' : 'Lütfen ekip şifresini girin.',
+      errorWrongText: isEn ? 'Incorrect crew password! Could not join the crew.' : 'Hatalı ekip şifresi! Lütfen ekip kaptanından geçerli şifreyi alın.',
+      onSuccess: () => finalizeJoinCrew(crewId)
+    });
+    return;
+  }
+
+  finalizeJoinCrew(crewId);
+}
+
+function finalizeJoinCrew(crewId) {
+  const user = getCurrentActiveUser();
+  if (!user) return;
+  const crews = getStoredCrews();
+  const crew = crews.find(c => c.id === crewId);
+  if (!crew) return;
+  if (crew.members.some(m => m.email.toLowerCase() === user.email.toLowerCase())) return;
+  if (crew.members.length >= (crew.maxMembers || 25)) {
+    alert('Bu ekibin üye kontenjanı dolmuştur.');
+    return;
   }
 
   const newMember = {
@@ -531,19 +557,57 @@ function toggleEventRSVP(crewId, eventId) {
     if (ev.isPrivate && ev.password) {
       const isCaptain = crew.captain && crew.captain.email.toLowerCase() === user.email.toLowerCase();
       if (!isCaptain) {
-        const entered = prompt(`🔒 Bu özel ve şifreli bir ekip sürüşüdür.\n"${ev.title}" etkinliğine katılmak için lütfen kaptanın verdiği katılım şifresini giriniz:`);
-        if (entered === null) return;
-        if (entered.trim().toLowerCase() !== ev.password.trim().toLowerCase()) {
-          alert('❌ Hatalı sürüş şifresi! Lütfen sürüşü düzenleyen ekip kaptanından veya arkadaşınızdan geçerli şifreyi alınız.');
-          return;
-        }
+        const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
+        openCrewPasswordPrompt({
+          badge: isEn ? 'Private Ride' : 'Şifreli Özel Sürüş',
+          title: isEn ? 'Enter Ride Password' : 'Katılım Şifresi Doğrulama',
+          targetTitle: ev.title,
+          subtitle: isEn
+            ? `This is a private password-protected ride. Enter the password shared by the crew captain to join "${ev.title}".`
+            : `Bu özel ve şifreli bir ekip sürüşüdür. "${ev.title}" etkinliğine katılmak için kaptanın verdiği katılım şifresini girin.`,
+          inputLabel: isEn ? 'Participation Password' : 'Katılım Şifresi',
+          placeholder: isEn ? 'Enter ride password...' : 'Katılım şifresini girin...',
+          expectedPassword: String(ev.password),
+          caseInsensitive: true,
+          errorEmptyText: isEn ? 'Please enter the participation password.' : 'Lütfen katılım şifresini girin.',
+          errorWrongText: isEn
+            ? 'Incorrect ride password! Please get the valid password from the crew captain.'
+            : 'Hatalı sürüş şifresi! Lütfen sürüşü düzenleyen ekip kaptanından geçerli şifreyi alınız.',
+          onSuccess: () => finalizeEventRSVPJoin(crewId, eventId)
+        });
+        return;
       }
     }
 
-    ev.participants.push(user.email);
-    if (typeof showToast === 'function') showToast(`🎉 Şifre doğrulandı! "${ev.title}" sürüşüne katılımınız onaylandı 🏍️💨`, 'success');
+    finalizeEventRSVPJoin(crewId, eventId);
+    return;
   }
 
+  saveStoredCrews(crews);
+  renderCrewsContent();
+}
+
+function finalizeEventRSVPJoin(crewId, eventId) {
+  const user = getCurrentActiveUser();
+  if (!user) return;
+  const crews = getStoredCrews();
+  const crew = crews.find(c => c.id === crewId);
+  if (!crew) return;
+  const ev = (crew.events || []).find(e => e.id === eventId);
+  if (!ev) return;
+  if (!ev.participants) ev.participants = [];
+  if (!ev.participants.includes(user.email)) {
+    const maxLimit = ev.maxParticipants || 30;
+    if (ev.participants.length >= maxLimit) {
+      alert(`Bu sürüşün kontenjanı dolmuştur! (Maksimum ${maxLimit} kişi)`);
+      return;
+    }
+    ev.participants.push(user.email);
+  }
+  const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
+  if (typeof showToast === 'function') {
+    showToast(isEn ? `🎉 Password verified! You joined "${ev.title}" 🏍️💨` : `🎉 Şifre doğrulandı! "${ev.title}" sürüşüne katılımınız onaylandı 🏍️💨`, 'success');
+  }
   saveStoredCrews(crews);
   renderCrewsContent();
 }
@@ -691,6 +755,147 @@ function ensureCrewsModalDOM() {
     .modal-backdrop.active {
       display: flex !important;
     }
+    #crewPasswordModalBackdrop {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100060;
+      background: rgba(13, 17, 20, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    #crewPasswordModalBackdrop.active {
+      display: flex !important;
+    }
+    .rm-crew-pass-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-card, #171C20);
+      border: 1px solid var(--border-glass, #30363B);
+      border-radius: 16px;
+      box-shadow: var(--shadow-card, 0 24px 64px rgba(0, 0, 0, 0.65));
+      color: var(--text-main, #F4F4F5);
+      overflow: hidden;
+      animation: rmCrewPassIn 0.18s ease-out;
+    }
+    @keyframes rmCrewPassIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .rm-crew-pass-head {
+      padding: 1.15rem 1.35rem;
+      background: var(--bg-elevated, #20262B);
+      border-bottom: 1px solid var(--border-glass, #30363B);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .rm-crew-pass-body {
+      padding: 1.3rem 1.35rem 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.95rem;
+    }
+    .rm-crew-pass-target {
+      padding: 0.8rem 0.95rem;
+      border-radius: 10px;
+      background: var(--bg-elevated, #20262B);
+      border: 1px solid var(--border-glass, #30363B);
+      border-left: 3px solid #FF8A00;
+    }
+    .rm-crew-pass-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .rm-crew-pass-input {
+      width: 100%;
+      box-sizing: border-box;
+      background: var(--bg-dark, #0D1114);
+      border: 1px solid var(--border-glass, #30363B);
+      border-radius: 10px;
+      color: var(--text-main, #F4F4F5);
+      padding: 0.72rem 2.7rem 0.72rem 0.95rem;
+      font-size: 0.92rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+    .rm-crew-pass-input:focus {
+      border-color: #FF8A00;
+    }
+    .rm-crew-pass-eye {
+      position: absolute;
+      right: 10px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted, #B4BAC0);
+      cursor: pointer;
+      padding: 6px;
+      font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .rm-crew-pass-eye:hover {
+      color: #FF8A00;
+    }
+    .rm-crew-pass-error {
+      display: none;
+      padding: 0.65rem 0.85rem;
+      border-radius: 9px;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.42);
+      color: #ef4444;
+      font-size: 0.82rem;
+      font-weight: 500;
+      line-height: 1.4;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+    .rm-crew-pass-error.show {
+      display: flex;
+    }
+    .rm-crew-pass-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.65rem;
+      margin-top: 0.25rem;
+    }
+    .rm-crew-pass-btn-cancel {
+      background: var(--bg-elevated, #20262B);
+      border: 1px solid var(--border-glass, #30363B);
+      color: var(--text-main, #F4F4F5);
+      border-radius: 10px;
+      padding: 0.62rem 1.05rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .rm-crew-pass-btn-cancel:hover {
+      border-color: var(--text-muted, #B4BAC0);
+    }
+    .rm-crew-pass-btn-submit {
+      background: #FF8A00;
+      border: 1px solid #FF8A00;
+      color: #111315;
+      border-radius: 10px;
+      padding: 0.62rem 1.2rem;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .rm-crew-pass-btn-submit:hover {
+      background: #FFA033;
+      border-color: #FFA033;
+    }
   `;
   document.head.appendChild(styleEl);
   document.body.insertAdjacentHTML('beforeend', modalHtml);
@@ -700,6 +905,158 @@ function ensureCrewsModalDOM() {
       if (e.target === backdropEl) closeCrewsModal();
     });
   }
+}
+
+let activeCrewPasswordConfig = null;
+
+function escCrewText(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function ensureCrewPasswordModalDOM() {
+  ensureCrewsModalDOM();
+  let backdrop = document.getElementById('crewPasswordModalBackdrop');
+  if (backdrop) return backdrop;
+
+  const html = `
+  <div id="crewPasswordModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="crewPassModalTitle">
+    <div class="rm-crew-pass-card">
+      <div class="rm-crew-pass-head">
+        <div style="display:flex; align-items:center; gap:0.75rem; min-width:0;">
+          <div style="width:36px; height:36px; border-radius:10px; background:rgba(255,138,0,0.14); border:1px solid rgba(255,138,0,0.35); color:#FF8A00; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+            <i class="fa-solid fa-lock"></i>
+          </div>
+          <div style="min-width:0;">
+            <div id="crewPassBadge" style="font-size:0.72rem; font-weight:700; color:#FF8A00; text-transform:uppercase; letter-spacing:0.04em;"></div>
+            <h4 id="crewPassModalTitle" style="margin:2px 0 0; font-family:var(--font-heading, inherit); font-size:1rem; font-weight:800; color:var(--text-main, #F4F4F5);"></h4>
+          </div>
+        </div>
+        <button type="button" id="crewPassCloseBtn" aria-label="Kapat" style="width:32px; height:32px; border-radius:8px; background:var(--bg-card, #171C20); border:1px solid var(--border-glass, #30363B); color:var(--text-muted, #B4BAC0); cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form id="crewPassForm" class="rm-crew-pass-body" novalidate>
+        <div class="rm-crew-pass-target">
+          <div id="crewPassTargetTitle" style="font-size:0.9rem; font-weight:700; color:var(--text-main, #F4F4F5); margin-bottom:4px;"></div>
+          <p id="crewPassSubtitle" style="margin:0; font-size:0.8rem; line-height:1.45; color:var(--text-muted, #B4BAC0);"></p>
+        </div>
+        <div>
+          <label id="crewPassInputLabel" for="crewPassInput" style="display:block; font-size:0.8rem; font-weight:600; color:var(--text-secondary, #D4D8DD); margin-bottom:6px;"></label>
+          <div class="rm-crew-pass-input-wrap">
+            <input type="password" id="crewPassInput" class="rm-crew-pass-input" autocomplete="off" />
+            <button type="button" id="crewPassToggleBtn" class="rm-crew-pass-eye" aria-label="Şifreyi Göster/Gizle">
+              <i class="fa-solid fa-eye"></i>
+            </button>
+          </div>
+        </div>
+        <div id="crewPassErrorBox" class="rm-crew-pass-error" role="alert">
+          <i class="fa-solid fa-circle-exclamation" style="margin-top:2px; flex-shrink:0;"></i>
+          <span id="crewPassErrorText"></span>
+        </div>
+        <div class="rm-crew-pass-actions">
+          <button type="button" id="crewPassCancelBtn" class="rm-crew-pass-btn-cancel"></button>
+          <button type="submit" id="crewPassSubmitBtn" class="rm-crew-pass-btn-submit"></button>
+        </div>
+      </form>
+    </div>
+  </div>`;
+
+  document.body.insertAdjacentHTML('beforeend', html);
+  backdrop = document.getElementById('crewPasswordModalBackdrop');
+
+  const closeModal = () => closeCrewPasswordModal();
+  backdrop.addEventListener('click', (e) => {
+    if (e.target === backdrop) closeModal();
+  });
+  document.getElementById('crewPassCloseBtn').addEventListener('click', closeModal);
+  document.getElementById('crewPassCancelBtn').addEventListener('click', closeModal);
+
+  const toggleBtn = document.getElementById('crewPassToggleBtn');
+  const inputEl = document.getElementById('crewPassInput');
+  toggleBtn.addEventListener('click', () => {
+    const nextType = inputEl.type === 'password' ? 'text' : 'password';
+    inputEl.type = nextType;
+    toggleBtn.innerHTML = nextType === 'text' ? '<i class="fa-solid fa-eye-slash"></i>' : '<i class="fa-solid fa-eye"></i>';
+    inputEl.focus();
+  });
+
+  document.getElementById('crewPassForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!activeCrewPasswordConfig) return;
+    const cfg = activeCrewPasswordConfig;
+    const val = (inputEl.value || '').trim();
+    const errBox = document.getElementById('crewPassErrorBox');
+    const errText = document.getElementById('crewPassErrorText');
+
+    if (!val) {
+      errText.textContent = cfg.errorEmptyText || 'Lütfen şifreyi girin.';
+      errBox.classList.add('show');
+      inputEl.focus();
+      return;
+    }
+
+    const expected = String(cfg.expectedPassword || '').trim();
+    const matches = cfg.caseInsensitive
+      ? val.toLowerCase() === expected.toLowerCase()
+      : val === expected;
+
+    if (!matches) {
+      errText.textContent = cfg.errorWrongText || 'Hatalı şifre!';
+      errBox.classList.add('show');
+      inputEl.select();
+      return;
+    }
+
+    const onSuccess = cfg.onSuccess;
+    closeCrewPasswordModal();
+    if (typeof onSuccess === 'function') onSuccess();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && backdrop.classList.contains('active')) {
+      closeCrewPasswordModal();
+    }
+  });
+
+  return backdrop;
+}
+
+function openCrewPasswordPrompt(opts) {
+  const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
+  const backdrop = ensureCrewPasswordModalDOM();
+  activeCrewPasswordConfig = opts || {};
+
+  document.getElementById('crewPassBadge').textContent = opts.badge || (isEn ? 'Protected Access' : 'Şifreli Erişim');
+  document.getElementById('crewPassModalTitle').textContent = opts.title || (isEn ? 'Password Required' : 'Şifre Doğrulama');
+  document.getElementById('crewPassTargetTitle').innerHTML = `<i class="fa-solid fa-motorcycle" style="color:#FF8A00; margin-right:6px;"></i>${escCrewText(opts.targetTitle || '')}`;
+  document.getElementById('crewPassSubtitle').textContent = opts.subtitle || '';
+  document.getElementById('crewPassInputLabel').textContent = opts.inputLabel || (isEn ? 'Password' : 'Şifre');
+
+  const inputEl = document.getElementById('crewPassInput');
+  inputEl.type = 'password';
+  inputEl.value = '';
+  inputEl.placeholder = opts.placeholder || '';
+  document.getElementById('crewPassToggleBtn').innerHTML = '<i class="fa-solid fa-eye"></i>';
+
+  const errBox = document.getElementById('crewPassErrorBox');
+  errBox.classList.remove('show');
+  document.getElementById('crewPassErrorText').textContent = '';
+
+  document.getElementById('crewPassCancelBtn').textContent = isEn ? 'Cancel' : 'İptal';
+  document.getElementById('crewPassSubmitBtn').innerHTML = `<i class="fa-solid fa-check"></i> ${isEn ? 'Verify & Join' : 'Doğrula ve Katıl'}`;
+
+  backdrop.classList.add('active');
+  setTimeout(() => { inputEl.focus(); }, 40);
+}
+
+function closeCrewPasswordModal() {
+  const backdrop = document.getElementById('crewPasswordModalBackdrop');
+  if (backdrop) backdrop.classList.remove('active');
+  activeCrewPasswordConfig = null;
 }
 
 function renderCrewsContent() {
@@ -1373,6 +1730,8 @@ function renderDetailTab(container, crews, user, crewId) {
 // Global expose
 window.openCrewsModal = openCrewsModal;
 window.closeCrewsModal = closeCrewsModal;
+window.openCrewPasswordPrompt = openCrewPasswordPrompt;
+window.closeCrewPasswordModal = closeCrewPasswordModal;
 window.switchCrewTab = switchCrewTab;
 window.viewCrewDetail = viewCrewDetail;
 window.joinCrewAction = joinCrewAction;
