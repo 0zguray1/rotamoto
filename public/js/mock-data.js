@@ -38,9 +38,9 @@ const MOCK_ROUTES = [
         cautionNoteEn: "⚠️ Watch out for cobblestone sections and narrow corners in Tirilye.",
         weather: { temp: "24°C", condition: "Güneşli", wind: "12 km/h B" },
         coordinates: [
-            [40.3754, 28.8823],
-            [40.3912, 28.7954],
-            [40.1712, 28.6745]
+            [40.37734, 28.88063],
+            [40.39146, 28.79931],
+            [40.17184, 28.68159]
         ],
         pitstops: [
             {
@@ -48,8 +48,8 @@ const MOCK_ROUTES = [
                 titleEn: "Tirilye Biker Cafe & Tea Terrace",
                 category: "cafe",
                 icon: "☕",
-                lat: 40.3912,
-                lng: 28.7954,
+                lat: 40.39146,
+                lng: 28.79931,
                 desc: "Motorcuların cuma-pazar buluşma noktası. Tarihi çınar altı çay ve deniz manzarası.",
                 descEn: "Famous weekend rider pitstop. Enjoy tea under plane trees overlooking the sea.",
                 image: "assets/img_adventure_pitstop.jpg",
@@ -74,9 +74,9 @@ const MOCK_ROUTES = [
             }
         ],
         waypoints: [
-            { lat: 40.3754, lng: 28.8823, title: "Mudanya İskelesi", desc: "Başlangıç" },
-            { lat: 40.3912, lng: 28.7954, title: "Tirilye Motorcu Kahvesi", desc: "Mola Durağı" },
-            { lat: 40.1712, lng: 28.6745, title: "Gölyazı Köyü", desc: "Varış Noktası" }
+            { lat: 40.37734, lng: 28.88063, title: "Mudanya İskelesi", desc: "Başlangıç" },
+            { lat: 40.39146, lng: 28.79931, title: "Tirilye Motorcu Kahvesi", desc: "Mola Durağı" },
+            { lat: 40.17184, lng: 28.68159, title: "Gölyazı Köyü", desc: "Varış Noktası" }
         ],
         elevationProfile: [
             [0, 10], [58.5, 85]
@@ -129,9 +129,10 @@ const MOCK_ROUTES = [
         cautionNoteEn: "⚠️ Shaded forest corners may retain morning moisture.",
         weather: { temp: "23°C", condition: "Açık", wind: "14 km/h" },
         coordinates: [
-            [41.1754, 29.6123],
-            [41.1543, 29.7234],
-            [41.1391, 29.9891]
+            [41.16446, 29.60767],
+            [41.14990, 29.72453],
+            [41.13330, 29.84098],
+            [41.12803, 29.98636]
         ],
         pitstops: [
             {
@@ -139,8 +140,8 @@ const MOCK_ROUTES = [
                 titleEn: "Kabaköz Biker Pancake House",
                 category: "cafe",
                 icon: "☕",
-                lat: 41.1543,
-                lng: 29.7234,
+                lat: 41.14990,
+                lng: 29.72453,
                 desc: "Tüm motovlogcuların durup gözleme yediği meşhur mola yeri.",
                 descEn: "Iconic pitstop stop for motovloggers serving hot Turkish flatbread.",
                 image: "assets/img_adventure_pitstop.jpg",
@@ -157,9 +158,10 @@ const MOCK_ROUTES = [
             }
         ],
         waypoints: [
-            { lat: 41.1754, lng: 29.6123, title: "Şile Çıkışı", desc: "Başlangıç" },
-            { lat: 41.1543, lng: 29.7234, title: "Kabaköz Mola Yeri", desc: "Gözleme & Çay" },
-            { lat: 41.1391, lng: 29.9891, title: "Ağva Nehir Kıyısı", desc: "Varış Noktası" }
+            { lat: 41.16446, lng: 29.60767, title: "Şile Çıkışı", desc: "Başlangıç" },
+            { lat: 41.14990, lng: 29.72453, title: "Kabaköz Mola Yeri", desc: "Gözleme & Çay" },
+            { lat: 41.13330, lng: 29.84098, title: "Akçakese Kıyı Hattı", desc: "Viraj Geçişi" },
+            { lat: 41.12803, lng: 29.98636, title: "Ağva Nehir Kıyısı", desc: "Varış Noktası" }
         ],
         elevationProfile: [
             [0, 20], [52, 15]
@@ -212,9 +214,9 @@ const MOCK_ROUTES = [
         cautionNoteEn: "⚠️ Check corner entry grip due to sea moisture.",
         weather: { temp: "25°C", condition: "Açık", wind: "18 km/h" },
         coordinates: [
-            [40.8647, 27.4608],
-            [40.7989, 27.3612],
-            [40.6154, 27.1154]
+            [40.86951, 27.45701],
+            [40.79921, 27.36530],
+            [40.61954, 27.11485]
         ],
         pitstops: [
             {
@@ -222,8 +224,8 @@ const MOCK_ROUTES = [
                 titleEn: "Uçmakdere Paragliding Hill Biker Rest",
                 category: "cafe",
                 icon: "☕",
-                lat: 40.7989,
-                lng: 27.3612,
+                lat: 40.79921,
+                lng: 27.36530,
                 desc: "Marmara'nın en meşhur motorcu mola yeri.",
                 descEn: "Most famous rider pitstop in Marmara region.",
                 image: "assets/img_adventure_pitstop.jpg",
@@ -240,9 +242,9 @@ const MOCK_ROUTES = [
             }
         ],
         waypoints: [
-            { lat: 40.8647, lng: 27.4608, title: "Kumbağ Sahil", desc: "Başlangıç" },
-            { lat: 40.7989, lng: 27.3612, title: "Uçmakdere Paraşüt Tepesi", desc: "Motorcu Mola Noktası" },
-            { lat: 40.6154, lng: 27.1154, title: "Şarköy Limanı", desc: "Varış Noktası" }
+            { lat: 40.86951, lng: 27.45701, title: "Kumbağ Sahil", desc: "Başlangıç" },
+            { lat: 40.79921, lng: 27.36530, title: "Uçmakdere Paraşüt Tepesi", desc: "Motorcu Mola Noktası" },
+            { lat: 40.61954, lng: 27.11485, title: "Şarköy Limanı", desc: "Varış Noktası" }
         ],
         elevationProfile: [
             [0, 15], [46.5, 10]
@@ -378,9 +380,9 @@ const MOCK_ROUTES = [
         cautionNoteEn: "⚠️ Road is not paved! Knobby off-road tires required.",
         weather: { temp: "16°C", condition: "Rüzgarlı", wind: "24 km/h" },
         coordinates: [
-            [39.6012, 26.9245],
-            [39.7012, 26.9834],
-            [39.7154, 26.8654]
+            [39.61676, 26.93122],
+            [39.73673, 27.19536],
+            [39.92848, 27.25864]
         ],
         pitstops: [
             {
@@ -388,8 +390,8 @@ const MOCK_ROUTES = [
                 titleEn: "Hanlar Spot Enduro Pitstop Camp",
                 category: "cafe",
                 icon: "☕",
-                lat: 39.7012,
-                lng: 26.9834,
+                lat: 39.73673,
+                lng: 27.19536,
                 desc: "Çamur geçişi öncesi dağ çayı.",
                 descEn: "Mountain tea and rest stop before deep mud sections.",
                 image: "assets/img_adventure_pitstop.jpg",
@@ -406,9 +408,9 @@ const MOCK_ROUTES = [
             }
         ],
         waypoints: [
-            { lat: 39.6012, lng: 26.9245, title: "Zeytinli Çıkışı", desc: "Başlangıç" },
-            { lat: 39.7012, lng: 26.9834, title: "Hanlar Mola Kampı", desc: "Enduro Pitstop" },
-            { lat: 39.7154, lng: 26.8654, title: "Sarıkız Zirvesi (1740m)", desc: "Varış Noktası" }
+            { lat: 39.61676, lng: 26.93122, title: "Zeytinli Çıkışı", desc: "Başlangıç" },
+            { lat: 39.73673, lng: 27.19536, title: "Hanlar Mola Kampı", desc: "Enduro Pitstop" },
+            { lat: 39.92848, lng: 27.25864, title: "Kazdağları Yenice Geçidi", desc: "Varış Noktası" }
         ],
         elevationProfile: [
             [0, 120], [54, 1740]
@@ -461,9 +463,9 @@ const MOCK_ROUTES = [
         cautionNoteEn: "⚠️ Secure your luggage panniers tight.",
         weather: { temp: "27°C", condition: "Güneşli", wind: "10 km/h" },
         coordinates: [
-            [36.7854, 31.4412],
-            [37.0543, 31.2456],
-            [37.8712, 30.8543]
+            [36.79512, 31.42493],
+            [37.38791, 30.79778],
+            [37.87020, 30.84868]
         ],
         pitstops: [
             {
@@ -471,8 +473,8 @@ const MOCK_ROUTES = [
                 titleEn: "Köprülü Canyon Biker Camp & Dining",
                 category: "cafe",
                 icon: "☕",
-                lat: 37.0543,
-                lng: 31.2456,
+                lat: 37.38791,
+                lng: 30.79778,
                 desc: "Kanyon kenarında taze alabalık ve çay.",
                 descEn: "Fresh trout and tea right by the canyon stream.",
                 image: "assets/img_adventure_pitstop.jpg",
@@ -489,9 +491,9 @@ const MOCK_ROUTES = [
             }
         ],
         waypoints: [
-            { lat: 36.7854, lng: 31.4412, title: "Manavgat Çıkışı", desc: "Başlangıç" },
-            { lat: 37.0543, lng: 31.2456, title: "Köprülü Kanyon Pitstop", desc: "Alabalık & Çay" },
-            { lat: 37.8712, lng: 30.8543, title: "Eğirdir Gölü Sahili", desc: "Varış Noktası" }
+            { lat: 36.79512, lng: 31.42493, title: "Manavgat Çıkışı", desc: "Başlangıç" },
+            { lat: 37.38791, lng: 30.79778, title: "Toroslar Geçidi Pitstop", desc: "Alabalık & Çay" },
+            { lat: 37.87020, lng: 30.84868, title: "Eğirdir Gölü Sahili", desc: "Varış Noktası" }
         ],
         elevationProfile: [
             [0, 40], [185, 920]

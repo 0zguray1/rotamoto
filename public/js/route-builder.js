@@ -1058,14 +1058,14 @@ function getLiveUserCoordinatesFast(timeoutMs = 1800) {
 
 const BOSPHORUS_BRIDGES = {
     auto: null,
-    k1: { eu: [41.0645, 29.017], asia: [41.0422, 29.0435], labelTr: '1. Köprü (15 Temmuz)', labelEn: '1st Bridge (15 July)' },
+    k1: { eu: [41.06685, 29.007008], asia: [41.027975, 29.045702], labelTr: '1. Köprü (15 Temmuz)', labelEn: '1st Bridge (15 July)' },
     k2: { eu: [41.0897, 29.0058], asia: [41.0911, 29.0745], labelTr: '2. Köprü (FSM)', labelEn: '2nd Bridge (FSM)' },
-    k3: { eu: [41.2135, 29.0715], asia: [41.1865, 29.152], labelTr: '3. Köprü (YSS)', labelEn: '3rd Bridge (YSS)' }
+    k3: { eu: [41.222814, 29.01275], asia: [41.2028, 29.1116], labelTr: '3. Köprü (YSS)', labelEn: '3rd Bridge (YSS)' }
 };
 
 function buildGoogleMapsLiveNavUrl(rawCoords, liveOrigin = null, bridgeKey = 'auto') {
     const bridge = BOSPHORUS_BRIDGES[bridgeKey] || null;
-    const maxRouteSamples = bridge ? 8 : 10;
+    const maxRouteSamples = bridge ? 6 : 7;
     const sampled = normalizeExportCoordinates(rawCoords, maxRouteSamples);
     if (sampled.length < 2) return '';
 
@@ -1360,15 +1360,28 @@ async function selectGoogleMapsNavMode(explicitBridge = null) {
     await launchLiveGoogleMapsWithCoords(ctx.coordsLoader, isEn, bridgeKey);
 }
 
+function extractCleanGoogleMapsAnchors(route) {
+    if (route && Array.isArray(route.waypoints) && route.waypoints.length >= 2) {
+        const wptCoords = route.waypoints
+            .map(w => [Number(w && w.lat), Number(w && w.lng)])
+            .filter(c => Number.isFinite(c[0]) && Number.isFinite(c[1]));
+        if (wptCoords.length >= 2) {
+            return normalizeExportCoordinates(wptCoords, 6);
+        }
+    }
+    return normalizeExportCoordinates(route && route.coordinates, 6);
+}
+
 async function openInGoogleMaps(routeId, explicitMode = null) {
     const routes = getStoredRoutes();
     const route = routes.find(r => r.id === routeId);
     const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
-    if (!route || !Array.isArray(route.coordinates) || route.coordinates.length < 2) {
+    const anchorCoords = extractCleanGoogleMapsAnchors(route);
+    if (!route || anchorCoords.length < 2) {
         alert(isEn ? "No valid coordinates for Google Maps." : "Google Maps için geçerli koordinat yok.");
         return;
     }
-    const loader = () => ensureFullRoadCoordsForExport(route);
+    const loader = async () => anchorCoords;
     if (explicitMode) {
         await launchLiveGoogleMapsWithCoords(loader, isEn, explicitMode);
         return;
@@ -1384,14 +1397,17 @@ async function openInGoogleMaps(routeId, explicitMode = null) {
 
 async function openBuilderInGoogleMaps(explicitMode = null) {
     const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
-    const coords = (builderRoadCoordinates && builderRoadCoordinates.length >= 2)
-        ? builderRoadCoordinates
-        : builderWaypoints.map(w => [getWaypointLat(w), getWaypointLng(w)]);
-    if (coords.length < 2) {
+    const placedStops = Array.isArray(builderWaypoints) && builderWaypoints.length >= 2
+        ? builderWaypoints.map(w => [getWaypointLat(w), getWaypointLng(w)])
+        : [];
+    const anchorCoords = placedStops.length >= 2
+        ? normalizeExportCoordinates(placedStops, 6)
+        : normalizeExportCoordinates(builderRoadCoordinates, 6);
+    if (anchorCoords.length < 2) {
         alert(isEn ? "Please mark at least 2 points on the map before starting navigation." : "Navigasyonu başlatmak için lütfen haritada en az 2 nokta işaretleyin.");
         return;
     }
-    const loader = () => ensureFullRoadCoordsForExport({ coordinates: coords });
+    const loader = async () => anchorCoords;
     if (explicitMode) {
         await launchLiveGoogleMapsWithCoords(loader, isEn, explicitMode);
         return;
