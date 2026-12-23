@@ -1056,7 +1056,7 @@ function getLiveUserCoordinatesFast(timeoutMs = 1800) {
     });
 }
 
-function buildGoogleMapsLiveNavUrl(rawCoords, liveOrigin = null) {
+function buildGoogleMapsLiveNavUrl(rawCoords, liveOrigin = null, mode = 'full_waypoints') {
     const sampled = normalizeExportCoordinates(rawCoords, 7);
     if (sampled.length < 2) return '';
 
@@ -1065,6 +1065,13 @@ function buildGoogleMapsLiveNavUrl(rawCoords, liveOrigin = null) {
     params.set('api', '1');
     if (hasLiveOrigin) {
         params.set('origin', `${Number(liveOrigin.lat).toFixed(6)},${Number(liveOrigin.lng).toFixed(6)}`);
+    }
+
+    if (mode === 'alternatives_start') {
+        const startPt = sampled[0];
+        params.set('destination', `${startPt[0].toFixed(6)},${startPt[1].toFixed(6)}`);
+        params.set('travelmode', 'driving');
+        return `https://www.google.com/maps/dir/?${params.toString()}`;
     }
 
     const dest = sampled[sampled.length - 1];
@@ -1086,14 +1093,14 @@ function buildGoogleMapsLiveNavUrl(rawCoords, liveOrigin = null) {
     return `https://www.google.com/maps/dir/?${params.toString()}`;
 }
 
-async function launchLiveGoogleMapsWithCoords(coordsLoader, isEn) {
+async function launchLiveGoogleMapsWithCoords(coordsLoader, isEn, mode = 'full_waypoints') {
     let navWindow = null;
     try {
         navWindow = window.open('about:blank', '_blank');
         if (navWindow) {
             navWindow.opener = null;
             navWindow.document.title = isEn ? 'Opening Google Maps...' : 'Google Maps Başlatılıyor...';
-            navWindow.document.body.innerHTML = `<div style="font-family:system-ui,sans-serif;background:#0D1114;color:#F4F4F5;height:100vh;margin:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;"><div><h3 style="color:#FF8A00;margin:0 0 8px;">RotaMoto</h3><p style="margin:0;color:#B4BAC0;">${isEn ? 'Connecting your live location to the route in Google Maps...' : 'Canlı konumunuz rotaya bağlanıyor, Google Maps açılıyor...'}</p></div></div>`;
+            navWindow.document.body.innerHTML = `<div style="font-family:system-ui,sans-serif;background:#0D1114;color:#F4F4F5;height:100vh;margin:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;"><div><h3 style="color:#FF8A00;margin:0 0 8px;">RotaMoto</h3><p style="margin:0;color:#B4BAC0;">${isEn ? 'Connecting your live location in Google Maps...' : 'Canlı konum üzerinden Google Maps hazırlanıyor...'}</p></div></div>`;
         }
     } catch (e) {
         navWindow = null;
@@ -1104,7 +1111,7 @@ async function launchLiveGoogleMapsWithCoords(coordsLoader, isEn) {
         getLiveUserCoordinatesFast(1800)
     ]);
 
-    const gmapsUrl = buildGoogleMapsLiveNavUrl(fullCoords, liveOrigin);
+    const gmapsUrl = buildGoogleMapsLiveNavUrl(fullCoords, liveOrigin, mode);
     if (!gmapsUrl) {
         if (navWindow && !navWindow.closed) navWindow.close();
         alert(isEn ? 'No valid coordinates for Google Maps.' : 'Google Maps için geçerli koordinat yok.');
@@ -1118,13 +1125,198 @@ async function launchLiveGoogleMapsWithCoords(coordsLoader, isEn) {
     }
 
     if (typeof showToast === 'function') {
-        showToast(
-            isEn
-                ? '📍 Google Maps connected your live location straight onto the route!'
-                : '📍 Google Maps canlı konumunuzdan doğrudan güzergâha bağlandı!',
-            'success'
-        );
+        const msg = mode === 'alternatives_start'
+            ? (isEn ? '📍 Google Maps opened with alternative routes to the route start!' : '📍 Google Maps başlangıç noktasına alternatif yollarla açıldı!')
+            : (isEn ? '📍 Google Maps connected your live location straight onto the route!' : '📍 Google Maps canlı konumunuzdan rotaya bağlandı!');
+        showToast(msg, 'success');
     }
+}
+
+let activeGmapsNavContext = null;
+
+function ensureGmapsNavModalDOM() {
+    let backdrop = document.getElementById('gmapsNavModalBackdrop');
+    if (backdrop) return backdrop;
+
+    const styleEl = document.createElement('style');
+    styleEl.textContent = `
+        #gmapsNavModalBackdrop {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 100070;
+            background: rgba(13, 17, 20, 0.72);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+        #gmapsNavModalBackdrop.active {
+            display: flex !important;
+        }
+        .rm-gnav-card {
+            width: 100%;
+            max-width: 490px;
+            background: var(--bg-card, #171C20);
+            border: 1px solid var(--border-glass, #30363B);
+            border-radius: 16px;
+            box-shadow: var(--shadow-card, 0 24px 64px rgba(0, 0, 0, 0.65));
+            color: var(--text-main, #F4F4F5);
+            overflow: hidden;
+        }
+        .rm-gnav-head {
+            padding: 1.1rem 1.35rem;
+            background: var(--bg-elevated, #20262B);
+            border-bottom: 1px solid var(--border-glass, #30363B);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .rm-gnav-body {
+            padding: 1.2rem 1.35rem 1.35rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        .rm-gnav-option {
+            width: 100%;
+            text-align: left;
+            background: var(--bg-elevated, #20262B);
+            border: 1px solid var(--border-glass, #30363B);
+            border-radius: 12px;
+            padding: 0.9rem 1rem;
+            color: var(--text-main, #F4F4F5);
+            cursor: pointer;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.85rem;
+            transition: border-color 0.18s ease, background 0.18s ease;
+        }
+        .rm-gnav-option:hover {
+            border-color: #FF8A00;
+            background: var(--bg-card-hover, #20262B);
+        }
+        .rm-gnav-option.recommended {
+            border-color: rgba(255, 138, 0, 0.55);
+        }
+        .rm-gnav-opt-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: rgba(255, 138, 0, 0.14);
+            color: #FF8A00;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+        .rm-gnav-rec-badge {
+            display: inline-block;
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: rgba(255, 138, 0, 0.18);
+            color: #FF8A00;
+            border: 1px solid rgba(255, 138, 0, 0.4);
+            margin-left: 6px;
+            vertical-align: middle;
+        }
+    `;
+    document.head.appendChild(styleEl);
+
+    const html = `
+    <div id="gmapsNavModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="gmapsNavTitle">
+        <div class="rm-gnav-card">
+            <div class="rm-gnav-head">
+                <div style="display:flex; align-items:center; gap:0.75rem; min-width:0;">
+                    <div style="width:36px; height:36px; border-radius:10px; background:rgba(255,138,0,0.14); border:1px solid rgba(255,138,0,0.35); color:#FF8A00; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                        <i class="fa-solid fa-code-branch"></i>
+                    </div>
+                    <div style="min-width:0;">
+                        <div id="gmapsNavRouteName" style="font-size:0.74rem; font-weight:700; color:#FF8A00; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
+                        <h4 id="gmapsNavTitle" style="margin:2px 0 0; font-family:var(--font-heading, inherit); font-size:1rem; font-weight:800; color:var(--text-main, #F4F4F5);"></h4>
+                    </div>
+                </div>
+                <button type="button" id="gmapsNavCloseBtn" aria-label="Kapat" style="width:32px; height:32px; border-radius:8px; background:var(--bg-card, #171C20); border:1px solid var(--border-glass, #30363B); color:var(--text-muted, #B4BAC0); cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="rm-gnav-body">
+                <p id="gmapsNavHint" style="margin:0; font-size:0.82rem; line-height:1.45; color:var(--text-muted, #B4BAC0);"></p>
+                <button type="button" class="rm-gnav-option recommended" onclick="selectGoogleMapsNavMode('alternatives_start')">
+                    <div class="rm-gnav-opt-icon"><i class="fa-solid fa-route"></i></div>
+                    <div>
+                        <div id="gmapsOpt1Title" style="font-size:0.9rem; font-weight:700; color:var(--text-main, #F4F4F5);"></div>
+                        <div id="gmapsOpt1Desc" style="font-size:0.78rem; color:var(--text-muted, #B4BAC0); margin-top:3px; line-height:1.4;"></div>
+                    </div>
+                </button>
+                <button type="button" class="rm-gnav-option" onclick="selectGoogleMapsNavMode('full_waypoints')">
+                    <div class="rm-gnav-opt-icon"><i class="fa-solid fa-location-arrow"></i></div>
+                    <div>
+                        <div id="gmapsOpt2Title" style="font-size:0.9rem; font-weight:700; color:var(--text-main, #F4F4F5);"></div>
+                        <div id="gmapsOpt2Desc" style="font-size:0.78rem; color:var(--text-muted, #B4BAC0); margin-top:3px; line-height:1.4;"></div>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </div>`;
+
+    document.body.insertAdjacentHTML('beforeend', html);
+    backdrop = document.getElementById('gmapsNavModalBackdrop');
+    backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) closeGmapsNavModal();
+    });
+    document.getElementById('gmapsNavCloseBtn').addEventListener('click', closeGmapsNavModal);
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && backdrop.classList.contains('active')) closeGmapsNavModal();
+    });
+    return backdrop;
+}
+
+function openGmapsNavChoiceModal(ctx) {
+    const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
+    const backdrop = ensureGmapsNavModalDOM();
+    activeGmapsNavContext = ctx;
+
+    document.getElementById('gmapsNavRouteName').textContent = ctx.title || 'RotaMoto';
+    document.getElementById('gmapsNavTitle').textContent = isEn ? 'Google Maps Navigation Mode' : 'Google Maps Navigasyon Seçimi';
+    document.getElementById('gmapsNavHint').textContent = isEn
+        ? '1st option shows alternative approach roads up to the route start. 2nd option connects your live location directly along the full scenic route.'
+        : 'Önce canlı konumunuzdan yalnızca rota başlangıcına kadar alternatif yolları görebilir, ardından 2. seçenekle ana güzergâha bağlanarak sürüşü başlatabilirsiniz.';
+
+    const startLbl = ctx.startName ? ` (${escapeXml(ctx.startName)})` : '';
+    const startText = ctx.startName || (isEn ? 'route start' : 'rota başlangıç noktası');
+    const endText = ctx.endName || (isEn ? 'route finish' : 'varış noktası');
+
+    document.getElementById('gmapsOpt1Title').innerHTML = `${isEn ? '1. Go to Route Start with Alternatives' : '1. Başlangıç Noktasına Git'}${startLbl}<span class="rm-gnav-rec-badge">${isEn ? 'Alternative Routes' : 'Alternatif Rotalı'}</span>`;
+    document.getElementById('gmapsOpt1Desc').textContent = isEn
+        ? `Routes from your live location to ${startText} showing alternative highway/approach options on Google Maps.`
+        : `Canlı konumunuzdan "${startText}" başlangıcına giden alternatif yolları karşılaştırmalı gösterir (bitişe atlamaz).`;
+
+    document.getElementById('gmapsOpt2Title').innerHTML = `${isEn ? '2. Connect & Ride Full Scenic Route' : '2. Rotaya Bağlan ve Güzergâhı Başlat'}<span class="rm-gnav-rec-badge" style="background:rgba(34,197,94,0.16);color:#22C55E;border-color:rgba(34,197,94,0.4);">${isEn ? 'Exact Route' : 'Viraj Hattı'}</span>`;
+    document.getElementById('gmapsOpt2Desc').textContent = isEn
+        ? `Connects via ${startText} along all main-road stops to ${endText} without backstreet detours.`
+        : `Canlı konumunuzdan "${startText}" üzerinden tüm rota virajlarına bağlanarak "${endText}" hedefine sürüşü başlatır.`;
+
+    backdrop.classList.add('active');
+}
+
+function closeGmapsNavModal() {
+    const backdrop = document.getElementById('gmapsNavModalBackdrop');
+    if (backdrop) backdrop.classList.remove('active');
+    activeGmapsNavContext = null;
+}
+
+async function selectGoogleMapsNavMode(mode) {
+    const ctx = activeGmapsNavContext;
+    closeGmapsNavModal();
+    if (!ctx || typeof ctx.coordsLoader !== 'function') return;
+    const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
+    await launchLiveGoogleMapsWithCoords(ctx.coordsLoader, isEn, mode);
 }
 
 function extractCleanGoogleMapsAnchors(route) {
@@ -1139,7 +1331,7 @@ function extractCleanGoogleMapsAnchors(route) {
     return normalizeExportCoordinates(route && route.coordinates, 6);
 }
 
-async function openInGoogleMaps(routeId) {
+async function openInGoogleMaps(routeId, explicitMode = null) {
     const routes = getStoredRoutes();
     const route = routes.find(r => r.id === routeId);
     const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
@@ -1148,10 +1340,21 @@ async function openInGoogleMaps(routeId) {
         alert(isEn ? "No valid coordinates for Google Maps." : "Google Maps için geçerli koordinat yok.");
         return;
     }
-    await launchLiveGoogleMapsWithCoords(async () => anchorCoords, isEn);
+    const loader = async () => anchorCoords;
+    if (explicitMode) {
+        await launchLiveGoogleMapsWithCoords(loader, isEn, explicitMode);
+        return;
+    }
+    const title = isEn ? (route.titleEn || route.title) : route.title;
+    openGmapsNavChoiceModal({
+        title,
+        startName: route.startPoint || '',
+        endName: route.endPoint || '',
+        coordsLoader: loader
+    });
 }
 
-async function openBuilderInGoogleMaps() {
+async function openBuilderInGoogleMaps(explicitMode = null) {
     const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
     const placedStops = Array.isArray(builderWaypoints) && builderWaypoints.length >= 2
         ? builderWaypoints.map(w => [getWaypointLat(w), getWaypointLng(w)])
@@ -1163,7 +1366,19 @@ async function openBuilderInGoogleMaps() {
         alert(isEn ? "Please mark at least 2 points on the map before starting navigation." : "Navigasyonu başlatmak için lütfen haritada en az 2 nokta işaretleyin.");
         return;
     }
-    await launchLiveGoogleMapsWithCoords(async () => anchorCoords, isEn);
+    const loader = async () => anchorCoords;
+    if (explicitMode) {
+        await launchLiveGoogleMapsWithCoords(loader, isEn, explicitMode);
+        return;
+    }
+    const titleInput = document.getElementById("newRouteTitle");
+    const title = (titleInput && titleInput.value.trim()) || (isEn ? "Custom Route" : "Özel Çizilen Rota");
+    openGmapsNavChoiceModal({
+        title,
+        startName: '',
+        endName: '',
+        coordsLoader: loader
+    });
 }
 
 function downloadBuilderGPX() {
@@ -1199,6 +1414,8 @@ window.downloadGPX = downloadGPX;
 window.downloadKML = downloadKML;
 window.openInGoogleMaps = openInGoogleMaps;
 window.openBuilderInGoogleMaps = openBuilderInGoogleMaps;
+window.selectGoogleMapsNavMode = selectGoogleMapsNavMode;
+window.closeGmapsNavModal = closeGmapsNavModal;
 window.buildGoogleMapsLiveNavUrl = buildGoogleMapsLiveNavUrl;
 window.downloadBuilderGPX = downloadBuilderGPX;
 
