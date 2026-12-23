@@ -1261,18 +1261,11 @@ function ensureGmapsNavModalDOM() {
                         <div id="gmapsOpt1Desc" style="font-size:0.78rem; color:var(--text-muted, #B4BAC0); margin-top:3px; line-height:1.4;"></div>
                     </div>
                 </button>
-                <button type="button" class="rm-gnav-option" onclick="selectGoogleMapsNavMode('alternatives_end')">
-                    <div class="rm-gnav-opt-icon"><i class="fa-solid fa-flag-checkered"></i></div>
-                    <div>
-                        <div id="gmapsOpt2Title" style="font-size:0.9rem; font-weight:700; color:var(--text-main, #F4F4F5);"></div>
-                        <div id="gmapsOpt2Desc" style="font-size:0.78rem; color:var(--text-muted, #B4BAC0); margin-top:3px; line-height:1.4;"></div>
-                    </div>
-                </button>
                 <button type="button" class="rm-gnav-option" onclick="selectGoogleMapsNavMode('full_waypoints')">
                     <div class="rm-gnav-opt-icon"><i class="fa-solid fa-location-arrow"></i></div>
                     <div>
-                        <div id="gmapsOpt3Title" style="font-size:0.9rem; font-weight:700; color:var(--text-main, #F4F4F5);"></div>
-                        <div id="gmapsOpt3Desc" style="font-size:0.78rem; color:var(--text-muted, #B4BAC0); margin-top:3px; line-height:1.4;"></div>
+                        <div id="gmapsOpt2Title" style="font-size:0.9rem; font-weight:700; color:var(--text-main, #F4F4F5);"></div>
+                        <div id="gmapsOpt2Desc" style="font-size:0.78rem; color:var(--text-muted, #B4BAC0); margin-top:3px; line-height:1.4;"></div>
                     </div>
                 </button>
             </div>
@@ -1297,30 +1290,24 @@ function openGmapsNavChoiceModal(ctx) {
     activeGmapsNavContext = ctx;
 
     document.getElementById('gmapsNavRouteName').textContent = ctx.title || 'RotaMoto';
-    document.getElementById('gmapsNavTitle').textContent = isEn ? 'Google Maps Navigation Mode' : 'Google Maps Navigasyon Seçimi';
+    document.getElementById('gmapsNavTitle').textContent = isEn ? 'Google Maps Route Navigation' : 'Google Maps Navigasyon Seçimi';
     document.getElementById('gmapsNavHint').textContent = isEn
-        ? 'To see alternative bridges or highways (e.g. 2nd vs 3rd Bridge), open without locked intermediate stops so Google Maps displays all route choices.'
-        : '2. Köprü / 3. Köprü veya farklı otoyol alternatiflerini görebilmek için ara duraksız alternatifli seçeneği kullanabilirsiniz; Google Haritalar tüm yolları karşılaştırmalı gösterir.';
+        ? '1st step shows alternative bridges/highways (e.g. 2nd vs 3rd Bridge) up to the route start only. Once at the start, step 2 connects strictly along the scenic route without bypassing via highways.'
+        : 'Önce canlı konumunuzdan yalnızca rota başlangıcına kadar alternatif köprü ve yolları (ör. 2. veya 3. Köprü) görün; ardından ana güzergâha bağlanarak bitişe kestirme sapmadan sürüşü başlatın.';
 
     const startLbl = ctx.startName ? ` (${escapeXml(ctx.startName)})` : '';
-    const endLbl = ctx.endName ? ` (${escapeXml(ctx.endName)})` : '';
+    const startText = ctx.startName || (isEn ? 'route start' : 'rota başlangıç noktası');
+    const endText = ctx.endName || (isEn ? 'route finish' : 'varış noktası');
 
-    document.getElementById('gmapsOpt1Title').innerHTML = `${isEn ? 'Alternative Routes to Route Start' : 'Alternatif Rotalarla Başlangıca Git'}${startLbl}<span class="rm-gnav-rec-badge">${isEn ? 'Bridge Choice' : 'Köprü Seçimli'}</span>`;
+    document.getElementById('gmapsOpt1Title').innerHTML = `${isEn ? '1. Go to Route Start with Alternatives' : '1. Başlangıç Noktasına Git'}${startLbl}<span class="rm-gnav-rec-badge">${isEn ? 'Bridge Choice' : 'Köprü / Alternatif Seçimli'}</span>`;
     document.getElementById('gmapsOpt1Desc').textContent = isEn
-        ? 'Shows alternative bridges & roads from your live location so you can pick 2nd or 3rd Bridge and tap Start.'
-        : 'Canlı konumunuzdan rota başlangıcına 2. ve 3. Köprü dahil tüm alternatif yolları gösterir; istediğinizi seçip Başlat’a basabilirsiniz.';
+        ? `Routes from your live location ONLY to ${startText} (not the finish) so Google Maps shows 2nd/3rd Bridge alternatives.`
+        : `Canlı konumunuzdan doğrudan bitişe gitmez; yalnızca "${startText}" başlangıcına 2. ve 3. Köprü alternatiflerini gösterir.`;
 
-    document.getElementById('gmapsOpt2Title').textContent = `${isEn ? 'Alternative Routes Direct to Destination' : 'Alternatif Rotalarla Doğrudan Bitişe Git'}${ctx.endName ? ` (${ctx.endName})` : ''}`;
+    document.getElementById('gmapsOpt2Title').innerHTML = `${isEn ? '2. Connect & Ride Full Scenic Route' : '2. Rotaya Bağlan ve Güzergâhı Başlat'}<span class="rm-gnav-rec-badge" style="background:rgba(34,197,94,0.16);color:#22C55E;border-color:rgba(34,197,94,0.4);">${isEn ? 'Exact Route' : 'Viraj Hattı'}</span>`;
     document.getElementById('gmapsOpt2Desc').textContent = isEn
-        ? 'Shows all alternative bridges & highways straight from your live location to the route destination.'
-        : 'Canlı konumunuzdan doğrudan bitiş noktasına alternatif köprü ve otoyol seçeneklerini gösterir.';
-
-    document.getElementById('gmapsOpt3Title').textContent = isEn
-        ? 'Full Scenic Waypoints Route (Locked Path)'
-        : 'Tam Viraj Güzergâhını Başlat (Ara Duraklı)';
-    document.getElementById('gmapsOpt3Desc').textContent = isEn
-        ? 'Locks Google Maps onto the route stops from start through curves to end (hides alternative bridge options).'
-        : 'Rota üzerindeki viraj ve mola duraklarını tek hat olarak başlatır (Google Maps kuralı gereği alternatif köprüleri gizler).';
+        ? `Connects via ${startText} along all route curves & pitstops to ${endText} (never shortcuts around the route).`
+        : `Canlı konumunuzdan "${startText}" üzerinden tüm rota virajlarına ve duraklara bağlanarak "${endText}" hedefine sürüşü başlatır (otoyoldan kestirme gitmez).`;
 
     backdrop.classList.add('active');
 }
