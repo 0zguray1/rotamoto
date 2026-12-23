@@ -1058,14 +1058,14 @@ function getLiveUserCoordinatesFast(timeoutMs = 1800) {
 
 const BOSPHORUS_BRIDGES = {
     auto: null,
-    k1: { lat: 41.0453, lng: 29.0342, labelTr: '1. Köprü (15 Temmuz)', labelEn: '1st Bridge (15 July)' },
-    k2: { lat: 41.0914, lng: 29.0616, labelTr: '2. Köprü (FSM)', labelEn: '2nd Bridge (FSM)' },
-    k3: { lat: 41.2028, lng: 29.1116, labelTr: '3. Köprü (YSS)', labelEn: '3rd Bridge (YSS)' }
+    k1: { eu: [41.0645, 29.017], asia: [41.0422, 29.0435], labelTr: '1. Köprü (15 Temmuz)', labelEn: '1st Bridge (15 July)' },
+    k2: { eu: [41.0897, 29.0058], asia: [41.0911, 29.0745], labelTr: '2. Köprü (FSM)', labelEn: '2nd Bridge (FSM)' },
+    k3: { eu: [41.2135, 29.0715], asia: [41.1865, 29.152], labelTr: '3. Köprü (YSS)', labelEn: '3rd Bridge (YSS)' }
 };
 
-function buildGoogleMapsLiveNavUrl(rawCoords, liveOrigin = null, bridgeKey = 'full_waypoints') {
+function buildGoogleMapsLiveNavUrl(rawCoords, liveOrigin = null, bridgeKey = 'auto') {
     const bridge = BOSPHORUS_BRIDGES[bridgeKey] || null;
-    const maxRouteSamples = bridge ? 9 : 10;
+    const maxRouteSamples = bridge ? 8 : 10;
     const sampled = normalizeExportCoordinates(rawCoords, maxRouteSamples);
     if (sampled.length < 2) return '';
 
@@ -1087,7 +1087,11 @@ function buildGoogleMapsLiveNavUrl(rawCoords, liveOrigin = null, bridgeKey = 'fu
     }
 
     if (bridge) {
-        stopsBeforeDest = [[bridge.lat, bridge.lng], ...stopsBeforeDest];
+        const routeStartLng = sampled[0][1];
+        const originLng = hasLiveOrigin ? Number(liveOrigin.lng) : (routeStartLng >= 29.05 ? 28.98 : 29.15);
+        const goingWest = (originLng > 29.05 && routeStartLng < 29.05);
+        const bridgeStops = goingWest ? [bridge.asia, bridge.eu] : [bridge.eu, bridge.asia];
+        stopsBeforeDest = [...bridgeStops, ...stopsBeforeDest];
     }
 
     params.set('destination', `${dest[0].toFixed(6)},${dest[1].toFixed(6)}`);
