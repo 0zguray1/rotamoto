@@ -1009,6 +1009,123 @@ async function downloadKML(routeId) {
     }
 }
 
+function calcCoordsDistanceKm(lat1, lng1, lat2, lng2) {
+    const toRad = (d) => d * Math.PI / 180;
+    const R = 6371;
+    const dLat = toRad(lat2 - lat1);
+    const dLng = toRad(lng2 - lng1);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function getLiveUserCoordinatesFast(timeoutMs = 1800) {
+    return new Promise((resolve) => {
+        if (typeof navigator === 'undefined' || !navigator.geolocation) {
+            resolve(null);
+            return;
+        }
+        let settled = false;
+        const done = (val) => {
+            if (settled) return;
+            settled = true;
+            resolve(val);
+        };
+        const timer = setTimeout(() => done(null), timeoutMs);
+        try {
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    clearTimeout(timer);
+                    const lat = Number(pos && pos.coords && pos.coords.latitude);
+                    const lng = Number(pos && pos.coords && pos.coords.longitude);
+                    if (Number.isFinite(lat) && Number.isFinite(lng)) {
+                        done({ lat, lng });
+                    } else {
+                        done(null);
+                    }
+                },
+                () => {
+                    clearTimeout(timer);
+                    done(null);
+                },
+                { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 60000 }
+            );
+        } catch (e) {
+            clearTimeout(timer);
+            done(null);
+        }
+    });
+}
+
+function buildGoogleMapsLiveNavUrl(rawCoords, liveOrigin = null) {
+    const sampled = normalizeExportCoordinates(rawCoords, 10);
+    if (sampled.length < 2) return '';
+
+    const dest = sampled[sampled.length - 1];
+    let stopsBeforeDest = sampled.slice(0, -1);
+
+    const hasLiveOrigin = liveOrigin && Number.isFinite(Number(liveOrigin.lat)) && Number.isFinite(Number(liveOrigin.lng));
+    if (hasLiveOrigin && stopsBeforeDest.length > 1) {
+        const distFromStartKm = calcCoordsDistanceKm(Number(liveOrigin.lat), Number(liveOrigin.lng), stopsBeforeDest[0][0], stopsBeforeDest[0][1]);
+        if (distFromStartKm < 0.15) {
+            stopsBeforeDest = stopsBeforeDest.slice(1);
+        }
+    }
+
+    const params = new URLSearchParams();
+    params.set('api', '1');
+    if (hasLiveOrigin) {
+        params.set('origin', `${Number(liveOrigin.lat).toFixed(6)},${Number(liveOrigin.lng).toFixed(6)}`);
+    }
+    params.set('destination', `${dest[0].toFixed(6)},${dest[1].toFixed(6)}`);
+    if (stopsBeforeDest.length > 0) {
+        params.set('waypoints', stopsBeforeDest.map(c => `${c[0].toFixed(6)},${c[1].toFixed(6)}`).join('|'));
+    }
+    params.set('travelmode', 'driving');
+    params.set('dir_action', 'navigate');
+    return `https://www.google.com/maps/dir/?${params.toString()}`;
+}
+
+async function launchLiveGoogleMapsWithCoords(coordsLoader, isEn) {
+    let navWindow = null;
+    try {
+        navWindow = window.open('about:blank', '_blank');
+        if (navWindow) {
+            navWindow.opener = null;
+            navWindow.document.title = isEn ? 'Opening Google Maps...' : 'Google Maps Başlatılıyor...';
+            navWindow.document.body.innerHTML = `<div style="font-family:system-ui,sans-serif;background:#0D1114;color:#F4F4F5;height:100vh;margin:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;"><div><h3 style="color:#FF8A00;margin:0 0 8px;">RotaMoto</h3><p style="margin:0;color:#B4BAC0;">${isEn ? 'Preparing live-location navigation in Google Maps...' : 'Canlı konum üzerinden Google Maps navigasyonu hazırlanıyor...'}</p></div></div>`;
+        }
+    } catch (e) {
+        navWindow = null;
+    }
+
+    const [fullCoords, liveOrigin] = await Promise.all([
+        coordsLoader(),
+        getLiveUserCoordinatesFast(1800)
+    ]);
+
+    const gmapsUrl = buildGoogleMapsLiveNavUrl(fullCoords, liveOrigin);
+    if (!gmapsUrl) {
+        if (navWindow && !navWindow.closed) navWindow.close();
+        alert(isEn ? 'No valid coordinates for Google Maps.' : 'Google Maps için geçerli koordinat yok.');
+        return;
+    }
+
+    if (navWindow && !navWindow.closed) {
+        navWindow.location.replace(gmapsUrl);
+    } else {
+        window.open(gmapsUrl, '_blank', 'noopener');
+    }
+
+    if (typeof showToast === 'function') {
+        showToast(
+            isEn
+                ? '📍 Google Maps opened from your live location with turn-by-turn navigation!'
+                : '📍 Google Maps canlı konumunuzdan rota navigasyonu ile açıldı!',
+            'success'
+        );
+    }
+}
+
 async function openInGoogleMaps(routeId) {
     const routes = getStoredRoutes();
     const route = routes.find(r => r.id === routeId);
@@ -1017,11 +1134,22 @@ async function openInGoogleMaps(routeId) {
         alert(isEn ? "No valid coordinates for Google Maps." : "Google Maps için geçerli koordinat yok.");
         return;
     }
-    const fullCoords = await ensureFullRoadCoordsForExport(route);
-    const sampled = normalizeExportCoordinates(fullCoords, 10);
-    const pathParts = sampled.map(c => `${c[0].toFixed(6)},${c[1].toFixed(6)}`).join('/');
-    const gmapsUrl = `https://www.google.com/maps/dir/${pathParts}/data=!4m2!4m1!3e0`;
-    window.open(gmapsUrl, '_blank', 'noopener');
+    await launchLiveGoogleMapsWithCoords(() => ensureFullRoadCoordsForExport(route), isEn);
+}
+
+async function openBuilderInGoogleMaps() {
+    const isEn = (typeof currentLang !== "undefined" && currentLang !== "tr");
+    const coords = (builderRoadCoordinates && builderRoadCoordinates.length >= 2)
+        ? builderRoadCoordinates
+        : builderWaypoints.map(w => [getWaypointLat(w), getWaypointLng(w)]);
+    if (coords.length < 2) {
+        alert(isEn ? "Please mark at least 2 points on the map before starting navigation." : "Navigasyonu başlatmak için lütfen haritada en az 2 nokta işaretleyin.");
+        return;
+    }
+    await launchLiveGoogleMapsWithCoords(
+        () => ensureFullRoadCoordsForExport({ coordinates: coords }),
+        isEn
+    );
 }
 
 function downloadBuilderGPX() {
@@ -1056,6 +1184,8 @@ function downloadBuilderGPX() {
 window.downloadGPX = downloadGPX;
 window.downloadKML = downloadKML;
 window.openInGoogleMaps = openInGoogleMaps;
+window.openBuilderInGoogleMaps = openBuilderInGoogleMaps;
+window.buildGoogleMapsLiveNavUrl = buildGoogleMapsLiveNavUrl;
 window.downloadBuilderGPX = downloadBuilderGPX;
 
 function escapeXml(unsafe) {

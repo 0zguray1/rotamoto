@@ -832,8 +832,8 @@ function openRouteModal(routeId, skipTrack = false) {
                     <button class="btn btn-secondary" onclick="downloadKML('${route.id}')" title="${isEn ? 'Best format for Google My Maps & Google Earth' : 'Google My Maps ve Google Earth için en uyumlu dosya'}">
                         <i class="fa-solid fa-earth-europe"></i> ${isEn ? 'KML (Google Maps)' : 'KML (My Maps)'}
                     </button>
-                    <button class="btn btn-secondary" onclick="openInGoogleMaps('${route.id}')" title="${isEn ? 'Open directions directly in Google Maps' : 'Doğrudan Google Maps uygulamasında aç ve kaydet'}">
-                        <i class="fa-solid fa-diamond-turn-right"></i> ${isEn ? 'Open in Google Maps' : "Google Maps'te Aç"}
+                    <button class="btn btn-secondary" onclick="openInGoogleMaps('${route.id}')" title="${isEn ? 'Start route navigation from your live location in Google Maps' : 'Canlı konumunuzdan Google Maps navigasyonunu başlat'}">
+                        <i class="fa-solid fa-location-arrow"></i> ${isEn ? 'Start from Live Location' : "Canlı Konumdan Başlat"}
                     </button>
                     <button class="btn btn-danger-action" onclick="deleteRoute('${route.id}', event)">
                         <i class="fa-solid fa-trash-can"></i> ${isEn ? 'Delete Route' : 'Rotayı Sil'}
